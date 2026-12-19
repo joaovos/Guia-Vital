@@ -16,7 +16,10 @@ O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para 
 - Passos numerados e seção de cuidados a evitar;
 - Leitura das instruções em voz pelo navegador;
 - Botão para abrir o discador do SAMU pelo número 192;
-- Quiz e progresso salvo localmente no navegador;
+- Quiz com feedback imediato por protocolo;
+- Página "Meu progresso" com trilha de estudos e percentual de conclusão;
+- Cadastro opcional de uma pessoa de confiança, salvo somente no dispositivo, com ligação manual pelo discador;
+- Progresso e contato armazenados localmente, sem autenticação ou banco de dados;
 - Interface da guIA preparada para futura integração com um modelo de IA baseado em protocolos validados;
 - Exibição das fontes e datas de revisão do conteúdo;
 - Layout responsivo para computadores e dispositivos móveis.
@@ -28,9 +31,9 @@ O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para 
 - Vite;
 - CSS responsivo;
 - Web Speech API;
-- LocalStorage para o progresso de estudo.
+- LocalStorage para progresso, preferências e contato de confiança.
 
-A primeira versão não utiliza banco de dados, autenticação ou Prisma. Os protocolos estão organizados em arquivos versionáveis para facilitar a compreensão, a revisão e a apresentação acadêmica.
+A primeira versão não utiliza banco de dados, autenticação ou Prisma. Os protocolos estão organizados em arquivo versionável para facilitar a compreensão, a revisão e a apresentação acadêmica.
 
 ## Como executar localmente
 
@@ -66,7 +69,7 @@ public/
   logo.png
   manus-routes.json
 src/
-  data/protocols.ts  # Protocolos demonstrativos
+  data/protocols.ts  # Protocolos demonstrativos e questões
   App.tsx            # Interface e interações principais
   main.tsx           # Entrada da aplicação
   styles.css         # Identidade visual e responsividade

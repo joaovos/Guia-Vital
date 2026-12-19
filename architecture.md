@@ -27,9 +27,20 @@ GuIA Vital/
 - Front-end React + TypeScript + Vite.
 - Protocolos demonstrativos em arquivo versionável, sem banco de dados.
 - Progresso do modo estudo salvo localmente no navegador.
+- Página de progresso com resumo, trilha de temas e próximo estudo.
+- Cadastro opcional de pessoa de confiança salvo no LocalStorage, sem chamadas automáticas.
+- Quiz por protocolo com feedback imediato e marcação de tema concluído.
 - Web Speech API para leitura de instruções em português brasileiro.
 - Botão `tel:192` para abrir o discador do aparelho; a chamada depende da confirmação do usuário.
 - Interface da guIA preparada para futura integração com um endpoint seguro de IA ancorado em protocolos revisados.
+
+## Decisão sobre contato de confiança
+
+O recurso foi incluído como uma camada de apoio, não como automação de emergência. Nesta etapa o nome e o telefone ficam somente no dispositivo do usuário. A ação de contato usa `tel:` e depende de toque e confirmação no telefone. Uma futura integração com SMS, WhatsApp ou telefonia exigiria backend seguro, consentimento explícito, provedor externo e controle de custos.
+
+## Decisão sobre progresso
+
+O progresso pertence ao modo de estudo e é salvo localmente por protocolo. Isso permite demonstrar personalização sem introduzir autenticação ou banco de dados. Se o produto precisar sincronizar o progresso entre dispositivos, essa decisão poderá ser revisitada com autenticação e persistência no servidor.
 
 ## Direção visual
 

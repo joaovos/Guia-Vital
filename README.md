@@ -4,7 +4,7 @@
 
 O **GuIA Vital** é uma aplicação web educativa de primeiros socorros, desenvolvida como parte do **Trabalho de Conclusão de Curso (TCC) do projeto FORD ENTER IA**.
 
-A proposta é oferecer uma experiência simples e acessível para que pessoas leigas possam consultar orientações iniciais baseadas em protocolos revisados e também estudar primeiros socorros por meio de conteúdos curtos, quizzes e cenários simulados.
+A proposta é oferecer uma experiência simples e acessível para que pessoas leigas possam consultar orientações iniciais baseadas em protocolos institucionais e também estudar primeiros socorros por meio de conteúdos curtos, quizzes e cenários simulados.
 
 O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para explicar conteúdos aprovados em linguagem simples, sem diagnosticar, prescrever medicamentos ou substituir profissionais de saúde.
 
@@ -17,12 +17,19 @@ O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para 
 - Leitura das instruções em voz pelo navegador;
 - Botão para abrir o discador do SAMU pelo número 192;
 - Quiz com feedback imediato por protocolo;
+- Perguntas e alternativas rastreadas a fontes institucionais, sem transcrição literal;
 - Página "Meu progresso" com trilha de estudos e percentual de conclusão;
 - Cadastro opcional de uma pessoa de confiança, salvo somente no dispositivo, com ligação manual pelo discador;
 - Progresso e contato armazenados localmente, sem autenticação ou banco de dados;
 - Interface da guIA preparada para futura integração com um modelo de IA baseado em protocolos validados;
-- Exibição das fontes e datas de revisão do conteúdo;
+- Exibição das fontes, localizadores e status de revisão do conteúdo;
 - Layout responsivo para computadores e dispositivos móveis.
+
+## Fontes e revisão
+
+A base inicial foi complementada com materiais do **SAMU Ceará**, do **SAMU-192 São Paulo**, do **Corpo de Bombeiros Militar de Goiás**, do **MEC/UNIFAP** e do **Comitê Internacional da Cruz Vermelha**. As referências e seções usadas por protocolo estão registradas em `src/data/protocols.ts` e em `first-aid-research-notes.md`.
+
+A revisão por profissional habilitado ainda está pendente. Até essa etapa, o conteúdo deve ser considerado demonstrativo e acadêmico, não uma orientação operacional ou certificação de primeiros socorros.
 
 ## Tecnologias
 
@@ -69,10 +76,11 @@ public/
   logo.png
   manus-routes.json
 src/
-  data/protocols.ts  # Protocolos demonstrativos e questões
+  data/protocols.ts  # Protocolos, referências e questões rastreáveis
   App.tsx            # Interface e interações principais
   main.tsx           # Entrada da aplicação
   styles.css         # Identidade visual e responsividade
+first-aid-research-notes.md # Fontes consultadas e limitações
 architecture.md      # Decisões de arquitetura e design
 requirements.md      # Requisitos e limites do produto
 ```
@@ -81,7 +89,7 @@ requirements.md      # Requisitos e limites do produto
 
 O GuIA Vital é um projeto educativo e acadêmico. Ele não realiza diagnóstico, não prescreve medicamentos e não substitui o SAMU, o Corpo de Bombeiros ou profissionais de saúde.
 
-Em uma emergência real, procure ajuda profissional e acione o serviço oficial adequado. O conteúdo demonstrativo desta primeira versão deve passar por revisão de profissional ou organização competente antes de qualquer uso operacional.
+Em uma emergência real, procure ajuda profissional e acione o serviço oficial adequado. O conteúdo desta versão deve passar por revisão de profissional ou organização competente antes de qualquer uso operacional.
 
 A inteligência artificial deverá responder somente com base em conteúdos revisados e versionados. Caso não tenha informação suficiente, deve informar sua limitação em vez de inventar uma orientação.
 

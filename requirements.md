@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Criar uma aplicação web educativa de primeiros socorros para leigos, com um modo de emergência e um modo de estudo. O sistema deve apresentar informações curtas, acessíveis e baseadas em protocolos revisados.
+Criar uma aplicação web educativa de primeiros socorros para leigos, com um modo de emergência e um modo de estudo. O sistema deve apresentar informações curtas, acessíveis e baseadas em protocolos institucionais revisados.
 
 ## Escopo da primeira versão de front-end
 
@@ -15,7 +15,20 @@ Criar uma aplicação web educativa de primeiros socorros para leigos, com um mo
 - Cadastro opcional de uma pessoa de confiança, salvo somente no dispositivo, com atalho manual para abrir o discador.
 - Assistente guIA com interface preparada para integração futura e respostas demonstrativas limitadas ao conteúdo aprovado.
 - Avisos de segurança e indicação das fontes dos protocolos.
+- Cada protocolo deve registrar referências institucionais e o localizador da seção ou página usada.
+- As perguntas do Quiz devem ser derivadas das orientações rastreadas, sem serem apresentadas como transcrições literais.
+- O conteúdo deve permanecer identificado como pendente de revisão profissional até a validação final.
 - Layout responsivo, acessível e visualmente inspirado em plataformas modernas de saúde, sem copiar identidade ou conteúdo de terceiros.
+
+## Fontes de referência da primeira base
+
+- SAMU Ceará;
+- SAMU-192 São Paulo;
+- Corpo de Bombeiros Militar de Goiás;
+- MEC/UNIFAP;
+- Comitê Internacional da Cruz Vermelha.
+
+As fontes, URLs e localizadores usados por cada tema ficam documentados em `src/data/protocols.ts` e `first-aid-research-notes.md`.
 
 ## Fora do escopo inicial
 
@@ -25,6 +38,7 @@ Criar uma aplicação web educativa de primeiros socorros para leigos, com um mo
 - Ligação automática para familiares.
 - Banco de dados e autenticação.
 - Uso da IA como fonte livre de condutas médicas.
+- Uso operacional do conteúdo antes de revisão profissional.
 
 ## Regras para contato de confiança
 

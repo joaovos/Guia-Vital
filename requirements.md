@@ -14,6 +14,10 @@ Criar uma aplicação web educativa de primeiros socorros para leigos, com um mo
 - Página "Meu progresso" com temas concluídos, percentual de avanço e próximos estudos.
 - Cadastro opcional de uma pessoa de confiança, salvo somente no dispositivo, com atalho manual para abrir o discador.
 - Assistente guIA com interface preparada para integração futura e respostas demonstrativas limitadas ao conteúdo aprovado.
+- Chatbot guIA conectado a um endpoint server-side, com respostas ancoradas somente nos cinco protocolos versionados.
+- O navegador nunca deve receber chaves de API ou credenciais do modelo.
+- O chatbot deve limitar perguntas a engasgo, queimadura, sangramento, convulsão e desmaio, recusando diagnóstico, prescrição, doses e condutas fora do contexto.
+- Em uma emergência atual, o chatbot deve priorizar o SAMU 192 e não realiza chamadas automáticas.
 - Avisos de segurança e indicação das fontes dos protocolos.
 - Cada protocolo deve registrar referências institucionais e o localizador da seção ou página usada.
 - As perguntas do Quiz devem ser derivadas das orientações rastreadas, sem serem apresentadas como transcrições literais.
@@ -39,6 +43,7 @@ As fontes, URLs e localizadores usados por cada tema ficam documentados em `src/
 - Banco de dados e autenticação.
 - Uso da IA como fonte livre de condutas médicas.
 - Uso operacional do conteúdo antes de revisão profissional.
+- Respostas abertas da IA sem contexto versionado.
 
 ## Regras para contato de confiança
 

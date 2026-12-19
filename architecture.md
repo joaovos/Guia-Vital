@@ -6,6 +6,8 @@
 GuIA Vital/
 ├── public/
 │   └── manus-routes.json
+├── server/
+│   └── chat-api.ts
 ├── src/
 │   ├── data/
 │   │   └── protocols.ts
@@ -33,6 +35,10 @@ GuIA Vital/
 - Web Speech API para leitura de instruções em português brasileiro.
 - Botão `tel:192` para abrir o discador do aparelho; a chamada depende da confirmação do usuário.
 - Interface da guIA preparada para futura integração com um endpoint seguro de IA ancorado em protocolos revisados.
+- Endpoint `/api/chat` executado pelo middleware do Vite durante o desenvolvimento, com chamada server-side ao LLM quando as credenciais gerenciadas estão disponíveis.
+- O endpoint envia apenas a pergunta, o protocolo selecionado e o contexto versionado dos cinco protocolos; a chave nunca é enviada ao navegador.
+- O modelo escolhido para o primeiro piloto é `gpt-6-luna`, com esforço baixo para priorizar latência e custo no chat educativo.
+- Fora do ambiente com credenciais do backend, o endpoint usa uma resposta local limitada aos protocolos, sem fingir que houve consulta ao modelo.
 
 ## Decisão sobre contato de confiança
 
@@ -41,6 +47,10 @@ O recurso foi incluído como uma camada de apoio, não como automação de emerg
 ## Decisão sobre progresso
 
 O progresso pertence ao modo de estudo e é salvo localmente por protocolo. Isso permite demonstrar personalização sem introduzir autenticação ou banco de dados. Se o produto precisar sincronizar o progresso entre dispositivos, essa decisão poderá ser revisitada com autenticação e persistência no servidor.
+
+## Decisão sobre o chatbot
+
+O chat não é uma fonte aberta de condutas médicas. O servidor aplica um prompt de escopo fechado, injeta somente os protocolos versionados e orienta a guIA a recusar diagnóstico, prescrição, doses e temas fora do escopo. Em uma emergência atual, a resposta deve priorizar o acionamento do SAMU 192 e a orientação do atendente. A revisão profissional do conteúdo continua obrigatória antes de uso operacional.
 
 ## Direção visual
 

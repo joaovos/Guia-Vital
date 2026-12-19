@@ -22,6 +22,7 @@ O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para 
 - Cadastro opcional de uma pessoa de confiança, salvo somente no dispositivo, com ligação manual pelo discador;
 - Progresso e contato armazenados localmente, sem autenticação ou banco de dados;
 - Interface da guIA preparada para futura integração com um modelo de IA baseado em protocolos validados;
+- Chatbot guIA conectado a um endpoint seguro, com contexto fechado nos cinco protocolos versionados;
 - Exibição das fontes, localizadores e status de revisão do conteúdo;
 - Layout responsivo para computadores e dispositivos móveis.
 
@@ -41,6 +42,14 @@ A revisão por profissional habilitado ainda está pendente. Até essa etapa, o 
 - LocalStorage para progresso, preferências e contato de confiança.
 
 A primeira versão não utiliza banco de dados, autenticação ou Prisma. Os protocolos estão organizados em arquivo versionável para facilitar a compreensão, a revisão e a apresentação acadêmica.
+
+## Como o chatbot funciona
+
+O cartão da guIA envia a pergunta para o endpoint `/api/chat`. A chamada ao modelo acontece no servidor quando o backend gerenciado está disponível, mantendo as credenciais fora do navegador. O prompt do servidor inclui apenas os protocolos versionados e instrui a guIA a não diagnosticar, prescrever medicamentos, informar doses ou responder fora do escopo.
+
+Quando o projeto é executado localmente sem as credenciais do backend, o endpoint usa um fallback limitado aos textos versionados. Esse fallback é identificado internamente como modo local e não representa uma consulta ao modelo.
+
+O primeiro piloto usa o modelo `gpt-6-luna` com esforço baixo, escolhido para priorizar respostas rápidas e custo menor no chat educativo. Antes de qualquer publicação, o prompt e as respostas precisam ser testados com perguntas dentro e fora do escopo, além de passar pela revisão profissional do conteúdo.
 
 ## Como executar localmente
 

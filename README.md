@@ -1,0 +1,87 @@
+# GuIA Vital
+
+## Sobre o projeto
+
+O **GuIA Vital** é uma aplicação web educativa de primeiros socorros, desenvolvida como parte do **Trabalho de Conclusão de Curso (TCC) do projeto FORD ENTER IA**.
+
+A proposta é oferecer uma experiência simples e acessível para que pessoas leigas possam consultar orientações iniciais baseadas em protocolos revisados e também estudar primeiros socorros por meio de conteúdos curtos, quizzes e cenários simulados.
+
+O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para explicar conteúdos aprovados em linguagem simples, sem diagnosticar, prescrever medicamentos ou substituir profissionais de saúde.
+
+## Funcionalidades da primeira versão
+
+- Modo Emergência com protocolos demonstrativos;
+- Modo Estudo para treinamento de leigos;
+- Protocolos de engasgo, queimadura, sangramento, convulsão e desmaio;
+- Passos numerados e seção de cuidados a evitar;
+- Leitura das instruções em voz pelo navegador;
+- Botão para abrir o discador do SAMU pelo número 192;
+- Quiz e progresso salvo localmente no navegador;
+- Interface da guIA preparada para futura integração com um modelo de IA baseado em protocolos validados;
+- Exibição das fontes e datas de revisão do conteúdo;
+- Layout responsivo para computadores e dispositivos móveis.
+
+## Tecnologias
+
+- React;
+- TypeScript;
+- Vite;
+- CSS responsivo;
+- Web Speech API;
+- LocalStorage para o progresso de estudo.
+
+A primeira versão não utiliza banco de dados, autenticação ou Prisma. Os protocolos estão organizados em arquivos versionáveis para facilitar a compreensão, a revisão e a apresentação acadêmica.
+
+## Como executar localmente
+
+Pré-requisitos:
+
+- Node.js instalado;
+- npm instalado.
+
+Instale as dependências:
+
+```bash
+npm install
+```
+
+Inicie o ambiente de desenvolvimento:
+
+```bash
+npm run dev
+```
+
+Depois, acesse o endereço exibido pelo Vite no terminal.
+
+Para gerar a versão de produção:
+
+```bash
+npm run build
+```
+
+## Estrutura principal
+
+```text
+public/
+  logo.png
+  manus-routes.json
+src/
+  data/protocols.ts  # Protocolos demonstrativos
+  App.tsx            # Interface e interações principais
+  main.tsx           # Entrada da aplicação
+  styles.css         # Identidade visual e responsividade
+architecture.md      # Decisões de arquitetura e design
+requirements.md      # Requisitos e limites do produto
+```
+
+## Segurança e limitações
+
+O GuIA Vital é um projeto educativo e acadêmico. Ele não realiza diagnóstico, não prescreve medicamentos e não substitui o SAMU, o Corpo de Bombeiros ou profissionais de saúde.
+
+Em uma emergência real, procure ajuda profissional e acione o serviço oficial adequado. O conteúdo demonstrativo desta primeira versão deve passar por revisão de profissional ou organização competente antes de qualquer uso operacional.
+
+A inteligência artificial deverá responder somente com base em conteúdos revisados e versionados. Caso não tenha informação suficiente, deve informar sua limitação em vez de inventar uma orientação.
+
+## Contexto acadêmico
+
+Projeto desenvolvido para o **Projeto Integrador — Desenvolvimento de Aplicação com IA**, da trilha de Inteligência Artificial do **FORD ENTER IA**.

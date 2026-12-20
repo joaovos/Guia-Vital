@@ -90,7 +90,7 @@ No Windows, o arquivo `.env.local` deve conter:
 ```env
 GEMINI_API_KEY=sua_chave_real_do_google_ai_studio
 GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-GUIAVITAL_MODEL=gemini-2.5-flash
+GUIAVITAL_MODEL=gemini-3.5-flash-lite
 ```
 
 Depois, execute `npm run dev`. O serviço Python carrega esse arquivo automaticamente. Nunca coloque a chave diretamente em `server/assistant.py`, no React ou no GitHub. O `.gitignore` já impede que `.env.local` seja versionado. A documentação oficial do endpoint está em [OpenAI compatibility — Gemini API](https://ai.google.dev/gemini-api/docs/openai).

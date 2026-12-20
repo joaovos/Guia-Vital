@@ -135,7 +135,7 @@ def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
         endpoint += "/v1"
     if not endpoint.endswith("/chat/completions"):
         endpoint += "/chat/completions"
-    model = os.getenv("GUIAVITAL_MODEL") or ("gemini-2.5-flash" if is_gemini else "gpt-6-luna")
+    model = os.getenv("GUIAVITAL_MODEL") or ("gemini-3.5-flash-lite" if is_gemini else "gpt-6-luna")
     messages = [{"role": "system", "content": system_prompt(knowledge)}]
     messages.extend({"role": turn["role"], "content": turn["content"][:1200]} for turn in history[-6:])
     messages.append({"role": "user", "content": message})

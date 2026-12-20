@@ -15,9 +15,21 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 KNOWLEDGE_PATH = ROOT / "knowledge_base" / "knowledge-base.json"
-MODEL = "gpt-6-luna"
 MAX_MESSAGE_LENGTH = 1200
 MAX_BODY_LENGTH = 12000
+
+
+def load_env_file() -> None:
+    """Carrega variáveis simples de .env.local sem expor segredos no código."""
+    for path in (ROOT / ".env.local", ROOT / ".env"):
+        if not path.exists():
+            continue
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 def load_knowledge() -> dict:
@@ -84,23 +96,32 @@ def extract_text(payload: dict) -> str:
 
 
 def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
-    api_url = os.getenv("BUILT_IN_FORGE_API_URL")
-    api_key = os.getenv("BUILT_IN_FORGE_API_KEY")
+    is_gemini = bool(os.getenv("GEMINI_API_KEY"))
+    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("BUILT_IN_FORGE_API_KEY")
+    api_url = os.getenv("GEMINI_API_URL") or os.getenv("BUILT_IN_FORGE_API_URL")
+    if is_gemini and not api_url:
+        api_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
     if not api_url or not api_key:
         raise RuntimeError("Credenciais do modelo não configuradas.")
     endpoint = api_url.rstrip("/")
-    if not endpoint.endswith("/v1"):
+    if not endpoint.endswith(("/v1", "/v1beta/openai", "/chat/completions")):
         endpoint += "/v1"
-    endpoint += "/chat/completions"
+    if not endpoint.endswith("/chat/completions"):
+        endpoint += "/chat/completions"
+    model = os.getenv("GUIAVITAL_MODEL") or ("gemini-2.5-flash" if is_gemini else "gpt-6-luna")
     messages = [{"role": "system", "content": system_prompt(knowledge)}]
     messages.extend({"role": turn["role"], "content": turn["content"][:1200]} for turn in history[-6:])
     messages.append({"role": "user", "content": message})
-    body = json.dumps({
-        "model": MODEL,
+    request_payload = {
+        "model": model,
         "messages": messages,
         "max_completion_tokens": 650,
-        "reasoning": {"effort": "low"},
-    }).encode("utf-8")
+    }
+    if is_gemini:
+        request_payload["reasoning_effort"] = "low"
+    else:
+        request_payload["reasoning"] = {"effort": "low"}
+    body = json.dumps(request_payload).encode("utf-8")
     request = Request(endpoint, data=body, headers={
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -162,6 +183,7 @@ class AssistantHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    load_env_file()
     host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "127.0.0.1")
     port = int(os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
     load_knowledge()

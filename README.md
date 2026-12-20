@@ -77,9 +77,25 @@ npm run build
 
 O comando de build executa o pipeline documental antes de compilar o front-end.
 
-## Variáveis opcionais
+## Configuração da API Gemini
 
-Quando disponíveis, o serviço usa `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` para chamar o modelo `gpt-6-luna`. Sem essas variáveis, o endpoint retorna uma resposta local identificada internamente como `mode: local`.
+O projeto aceita uma chave do Google AI Studio por meio do endpoint OpenAI-compatible oficial do Gemini. Copie `.env.example` para `.env.local` e substitua o valor da chave:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+No Windows, o arquivo `.env.local` deve conter:
+
+```env
+GEMINI_API_KEY=sua_chave_real_do_google_ai_studio
+GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+GUIAVITAL_MODEL=gemini-2.5-flash
+```
+
+Depois, execute `npm run dev`. O serviço Python carrega esse arquivo automaticamente. Nunca coloque a chave diretamente em `server/assistant.py`, no React ou no GitHub. O `.gitignore` já impede que `.env.local` seja versionado. A documentação oficial do endpoint está em [OpenAI compatibility — Gemini API](https://ai.google.dev/gemini-api/docs/openai).
+
+Também continuam aceitas as variáveis `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` para o backend gerenciado anterior. Sem nenhuma credencial, o endpoint retorna uma resposta local identificada internamente como `mode: local`.
 
 A porta do serviço Python pode ser alterada com `GUIAVITAL_ASSISTANT_PORT`. Se necessário, o proxy pode apontar para outro endereço usando `GUIAVITAL_ASSISTANT_URL`.
 

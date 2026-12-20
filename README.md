@@ -4,73 +4,70 @@
 
 O **GuIA Vital** é uma aplicação web educativa de primeiros socorros, desenvolvida como parte do **Trabalho de Conclusão de Curso (TCC) do projeto FORD ENTER IA**.
 
-A proposta é oferecer uma experiência simples e acessível para que pessoas leigas possam consultar orientações iniciais baseadas em protocolos institucionais e também estudar primeiros socorros por meio de conteúdos curtos, quizzes e cenários simulados.
+A proposta é oferecer uma experiência acessível para que pessoas leigas consultem orientações iniciais baseadas em protocolos institucionais e estudem primeiros socorros por meio de conteúdos curtos, quizzes e cenários simulados. O nome da inteligência artificial do projeto é **guIA**.
 
-O nome da inteligência artificial do projeto é **guIA**. Ela foi pensada para explicar conteúdos aprovados em linguagem simples, sem diagnosticar, prescrever medicamentos ou substituir profissionais de saúde.
+## Funcionalidades
 
-## Funcionalidades da primeira versão
+A primeira versão possui modo Emergência, modo Estudo, protocolos de engasgo, queimadura, sangramento, convulsão e desmaio, passos numerados, cuidados a evitar, quiz, progresso local, contato de confiança, botão para o SAMU 192, leitura por voz no navegador e chat conversacional com histórico visual.
 
-- Modo Emergência com protocolos demonstrativos;
-- Modo Estudo para treinamento de leigos;
-- Protocolos de engasgo, queimadura, sangramento, convulsão e desmaio;
-- Passos numerados e seção de cuidados a evitar;
-- Leitura das instruções em voz pelo navegador;
-- Botão para abrir o discador do SAMU pelo número 192;
-- Quiz com feedback imediato por protocolo;
-- Perguntas e alternativas rastreadas a fontes institucionais, sem transcrição literal;
-- Página "Meu progresso" com trilha de estudos e percentual de conclusão;
-- Cadastro opcional de uma pessoa de confiança, salvo somente no dispositivo, com ligação manual pelo discador;
-- Progresso e contato armazenados localmente, sem autenticação ou banco de dados;
-- Interface da guIA preparada para futura integração com um modelo de IA baseado em protocolos validados;
-- Chatbot guIA conectado a um endpoint seguro, com contexto fechado nos cinco protocolos versionados;
-- Exibição das fontes, localizadores e status de revisão do conteúdo;
-- Layout responsivo para computadores e dispositivos móveis.
+As respostas da guIA são geradas por uma LLM quando as credenciais server-side estão disponíveis. O chat também possui fallback local limitado aos protocolos versionados para permitir testes sem credenciais.
 
-## Fontes e revisão
+## Base documental
 
-A base inicial foi complementada com materiais do **SAMU Ceará**, do **SAMU-192 São Paulo**, do **Corpo de Bombeiros Militar de Goiás**, do **MEC/UNIFAP** e do **Comitê Internacional da Cruz Vermelha**. As referências e seções usadas por protocolo estão registradas em `src/data/protocols.ts` e em `first-aid-research-notes.md`.
+A base utiliza materiais do **SAMU Ceará**, **SAMU-192 São Paulo**, **Corpo de Bombeiros Militar de Goiás**, **MEC/UNIFAP** e **Comitê Internacional da Cruz Vermelha**. A organização está em `knowledge_base/`:
 
-A revisão por profissional habilitado ainda está pendente. Até essa etapa, o conteúdo deve ser considerado demonstrativo e acadêmico, não uma orientação operacional ou certificação de primeiros socorros.
+- `sources.yaml` cataloga fontes, URLs e temas;
+- `protocols.json` é o conteúdo canônico revisado manualmente;
+- `reviewed/protocolos.md` apresenta a síntese legível por tema;
+- `knowledge-base.json` é o artefato gerado para o runtime.
+
+Os PDFs originais não são distribuídos automaticamente. Quando a licença de redistribuição não estiver clara, o projeto mantém a URL oficial e o localizador da página ou seção. A revisão profissional continua pendente.
+
+## Como a guIA funciona
+
+O navegador envia a pergunta para `/api/chat`. O Vite encaminha a requisição para o serviço Python `server/assistant.py`, iniciado junto com o site. O Python carrega a base documental, inclui a pergunta e os últimos turnos da conversa em um prompt de escopo fechado e chama o endpoint OpenAI-compatible no servidor.
+
+Isso é **grounding por contexto**, não treinamento permanente. A LLM recebe a base versionada durante a solicitação, mas não aprende automaticamente com as conversas. A guIA é instruída a não diagnosticar, prescrever medicamentos, informar doses ou responder fora dos cinco protocolos.
 
 ## Tecnologias
 
 - React;
 - TypeScript;
 - Vite;
-- CSS responsivo;
+- Python 3.10+ sem dependências externas para o serviço local;
 - Web Speech API;
-- LocalStorage para progresso, preferências e contato de confiança.
-
-A primeira versão não utiliza banco de dados, autenticação ou Prisma. Os protocolos estão organizados em arquivo versionável para facilitar a compreensão, a revisão e a apresentação acadêmica.
-
-## Como o chatbot funciona
-
-O cartão da guIA envia a pergunta para o endpoint `/api/chat`. A chamada ao modelo acontece no servidor quando o backend gerenciado está disponível, mantendo as credenciais fora do navegador. O prompt do servidor inclui apenas os protocolos versionados e instrui a guIA a não diagnosticar, prescrever medicamentos, informar doses ou responder fora do escopo.
-
-Quando o projeto é executado localmente sem as credenciais do backend, o endpoint usa um fallback limitado aos textos versionados. Esse fallback é identificado internamente como modo local e não representa uma consulta ao modelo.
-
-O primeiro piloto usa o modelo `gpt-6-luna` com esforço baixo, escolhido para priorizar respostas rápidas e custo menor no chat educativo. Antes de qualquer publicação, o prompt e as respostas precisam ser testados com perguntas dentro e fora do escopo, além de passar pela revisão profissional do conteúdo.
+- LocalStorage para progresso e contato de confiança;
+- LLM acessada server-side.
 
 ## Como executar localmente
 
-Pré-requisitos:
+Pré-requisitos: Node.js, npm e Python 3 instalados.
 
-- Node.js instalado;
-- npm instalado.
-
-Instale as dependências:
+Instale as dependências JavaScript:
 
 ```bash
 npm install
 ```
 
-Inicie o ambiente de desenvolvimento:
+Gere ou atualize a base documental:
+
+```bash
+npm run build:knowledge
+```
+
+Inicie Vite e Python juntos:
 
 ```bash
 npm run dev
 ```
 
-Depois, acesse o endereço exibido pelo Vite no terminal.
+Depois, acesse o endereço exibido pelo Vite. O assistente Python ficará em `http://127.0.0.1:8001` e não deve ser acessado diretamente pelo navegador.
+
+Para executar somente o assistente Python:
+
+```bash
+npm run assistant
+```
 
 Para gerar a versão de produção:
 
@@ -78,29 +75,34 @@ Para gerar a versão de produção:
 npm run build
 ```
 
+O comando de build executa o pipeline documental antes de compilar o front-end.
+
+## Variáveis opcionais
+
+Quando disponíveis, o serviço usa `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` para chamar o modelo `gpt-6-luna`. Sem essas variáveis, o endpoint retorna uma resposta local identificada internamente como `mode: local`.
+
+A porta do serviço Python pode ser alterada com `GUIAVITAL_ASSISTANT_PORT`. Se necessário, o proxy pode apontar para outro endereço usando `GUIAVITAL_ASSISTANT_URL`.
+
 ## Estrutura principal
 
 ```text
-public/
-  logo.png
-  manus-routes.json
-src/
-  data/protocols.ts  # Protocolos, referências e questões rastreáveis
-  App.tsx            # Interface e interações principais
-  main.tsx           # Entrada da aplicação
-  styles.css         # Identidade visual e responsividade
-first-aid-research-notes.md # Fontes consultadas e limitações
-architecture.md      # Decisões de arquitetura e design
-requirements.md      # Requisitos e limites do produto
+knowledge_base/       # Fontes catalogadas e conteúdo documental revisado
+pipeline/              # Geração da base JSON
+server/assistant.py    # Runtime Python da guIA
+server/chat-api.ts    # Proxy Vite do endpoint /api/chat
+scripts/               # Inicialização conjunta dos serviços
+src/data/protocols.ts  # Dados usados pela interface e pelo quiz
+src/App.tsx            # Interface e interações principais
+src/styles.css         # Identidade visual e responsividade
+architecture.md        # Decisões de arquitetura
+a requirements.md      # Requisitos e limites do produto
 ```
 
 ## Segurança e limitações
 
-O GuIA Vital é um projeto educativo e acadêmico. Ele não realiza diagnóstico, não prescreve medicamentos e não substitui o SAMU, o Corpo de Bombeiros ou profissionais de saúde.
+O GuIA Vital é um projeto educativo e acadêmico. Não realiza diagnóstico, não prescreve medicamentos e não substitui o SAMU, o Corpo de Bombeiros ou profissionais de saúde. Em uma emergência real, procure ajuda profissional e acione o serviço oficial adequado.
 
-Em uma emergência real, procure ajuda profissional e acione o serviço oficial adequado. O conteúdo desta versão deve passar por revisão de profissional ou organização competente antes de qualquer uso operacional.
-
-A inteligência artificial deverá responder somente com base em conteúdos revisados e versionados. Caso não tenha informação suficiente, deve informar sua limitação em vez de inventar uma orientação.
+O conteúdo deve passar por revisão de profissional ou organização competente antes de qualquer uso operacional. O sistema nunca realiza chamadas automáticas para o SAMU ou para contatos de confiança.
 
 ## Contexto acadêmico
 

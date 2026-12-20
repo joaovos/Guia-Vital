@@ -3,101 +3,54 @@
 ## Estrutura de pastas
 
 ```text
-GuIA Vital/
-├── public/
-│   └── manus-routes.json
+Guia Vital/
+├── knowledge_base/
+│   ├── sources.yaml                 # Catálogo de fontes, URLs e temas
+│   ├── protocols.json               # Conteúdo canônico revisado manualmente
+│   ├── knowledge-base.json          # Artefato gerado pelo pipeline
+│   └── reviewed/protocolos.md       # Síntese legível e auditável por tema
+├── pipeline/
+│   └── build_knowledge_base.py      # Gera a base usada pelo assistente
 ├── server/
-│   └── chat-api.ts
+│   ├── assistant.py                 # Serviço Python da guIA
+│   └── chat-api.ts                  # Proxy Vite para /api/chat
+├── scripts/
+│   └── dev-with-python.mjs          # Inicia Python e Vite juntos
 ├── src/
-│   ├── data/
-│   │   └── protocols.ts
+│   ├── data/protocols.ts            # Dados usados pela interface e pelo quiz
 │   ├── App.tsx
 │   ├── main.tsx
 │   └── styles.css
 ├── architecture.md
 ├── requirements.md
-├── index.html
 ├── package.json
-├── tsconfig.app.json
-├── tsconfig.node.json
-├── tsconfig.json
 └── vite.config.ts
 ```
 
-## Arquitetura atual
+## Arquitetura de execução
 
-- Front-end React + TypeScript + Vite.
-- Protocolos demonstrativos em arquivo versionável, sem banco de dados.
-- Progresso do modo estudo salvo localmente no navegador.
-- Página de progresso com resumo, trilha de temas e próximo estudo.
-- Cadastro opcional de pessoa de confiança salvo no LocalStorage, sem chamadas automáticas.
-- Quiz por protocolo com feedback imediato e marcação de tema concluído.
-- Web Speech API para leitura de instruções em português brasileiro.
-- Botão `tel:192` para abrir o discador do aparelho; a chamada depende da confirmação do usuário.
-- Interface da guIA preparada para futura integração com um endpoint seguro de IA ancorado em protocolos revisados.
-- Endpoint `/api/chat` executado pelo middleware do Vite durante o desenvolvimento, com chamada server-side ao LLM quando as credenciais gerenciadas estão disponíveis.
-- O endpoint envia apenas a pergunta, o protocolo selecionado e o contexto versionado dos cinco protocolos; a chave nunca é enviada ao navegador.
-- O modelo escolhido para o primeiro piloto é `gpt-6-luna`, com esforço baixo para priorizar latência e custo no chat educativo.
-- Fora do ambiente com credenciais do backend, o endpoint usa uma resposta local limitada aos protocolos, sem fingir que houve consulta ao modelo.
+O front-end continua sendo React + TypeScript + Vite. O comando `npm run dev` inicia dois processos locais: o servidor Python da guIA na porta 8001 e o Vite na porta 3000. O navegador chama `/api/chat` no mesmo host do Vite; o middleware encaminha o corpo da requisição para o serviço Python. Assim, o navegador não conhece as credenciais do modelo e o Python roda junto com o site durante o desenvolvimento.
 
-## Decisão sobre contato de confiança
+O serviço Python usa somente a biblioteca padrão. Ele carrega `knowledge_base/knowledge-base.json`, recebe a mensagem e os seis últimos turnos, monta o prompt com o contexto documentado e chama o endpoint OpenAI-compatible quando as credenciais gerenciadas estão disponíveis. Sem credenciais, retorna um fallback local limitado aos cinco protocolos e informa internamente `mode: local`.
 
-O recurso foi incluído como uma camada de apoio, não como automação de emergência. Nesta etapa o nome e o telefone ficam somente no dispositivo do usuário. A ação de contato usa `tel:` e depende de toque e confirmação no telefone. Uma futura integração com SMS, WhatsApp ou telefonia exigiria backend seguro, consentimento explícito, provedor externo e controle de custos.
+## Pipeline documental
 
-## Decisão sobre progresso
+A base foi separada do código da interface para facilitar a explicação acadêmica e a revisão profissional. `knowledge_base/protocols.json` contém o conteúdo canônico dos cinco temas, `sources.yaml` cataloga as fontes, e `pipeline/build_knowledge_base.py` gera o JSON consumido em runtime. O pipeline não baixa documentos automaticamente, não inventa conteúdo e não substitui a revisão humana.
 
-O progresso pertence ao modo de estudo e é salvo localmente por protocolo. Isso permite demonstrar personalização sem introduzir autenticação ou banco de dados. Se o produto precisar sincronizar o progresso entre dispositivos, essa decisão poderá ser revisitada com autenticação e persistência no servidor.
+Os PDFs originais não são obrigatoriamente distribuídos no repositório público. Quando a licença de redistribuição não estiver clara, o projeto conserva a URL oficial, o localizador da página ou seção e uma síntese revisada. Isso mantém a rastreabilidade sem presumir direitos de redistribuição.
 
-## Decisão sobre o chatbot
+## Chat e grounding
 
-O chat não é uma fonte aberta de condutas médicas. O servidor aplica um prompt de escopo fechado, injeta somente os protocolos versionados e orienta a guIA a recusar diagnóstico, prescrição, doses e temas fora do escopo. Em uma emergência atual, a resposta deve priorizar o acionamento do SAMU 192 e a orientação do atendente. A revisão profissional do conteúdo continua obrigatória antes de uso operacional.
+O chat não é uma fonte aberta de condutas médicas. O assistente Python aplica um prompt de escopo fechado, injeta somente os cinco protocolos versionados e suas referências institucionais e orienta a guIA a recusar diagnóstico, prescrição, doses e temas fora do escopo. Em uma emergência atual, a resposta deve priorizar o acionamento do SAMU 192 e a orientação do atendente.
+
+A LLM não é treinada permanentemente durante o uso. A cada pergunta, o servidor injeta o contexto documental. Tecnicamente, isso é grounding por contexto com uma base documental versionada; não é fine-tuning nem aprendizado automático a partir das conversas.
+
+## Decisões mantidas
+
+O progresso do modo estudo e o contato de confiança permanecem no LocalStorage. O botão `tel:192` exige ação explícita e não realiza chamadas automáticas. A Web Speech API lê as respostas no navegador, sem enviar dados adicionais para o servidor. A revisão profissional do conteúdo continua obrigatória antes de uso operacional.
 
 ## Direção visual
 
-### Movimento
-
-Saúde digital editorial: uma mistura de clareza clínica, acolhimento humano e cartões de serviço com ritmo leve.
-
-### Princípios
-
-1. A emergência aparece primeiro e nunca fica escondida.
-2. Cada instrução é curta, numerada e visualmente escaneável.
-3. Azul-petróleo comunica confiança; coral sinaliza atenção sem parecer alarmista.
-4. Bordas arredondadas, sombras suaves e grandes áreas de respiro reduzem a sensação de complexidade.
-
-### Filosofia de cores
-
-O azul-petróleo é a cor proprietária do GuIA Vital: calmo, confiável e distinto do azul hospitalar genérico. O fundo marfim mantém a leitura confortável. Coral é reservado para ações críticas, enquanto o verde é usado para progresso e confirmação.
-
-### Layout
-
 A página usa uma faixa superior compacta, um hero assimétrico com ação de emergência destacada e uma área de trabalho em duas colunas: protocolo/estudo à esquerda e guIA/contexto à direita. Em telas menores, as colunas se empilham e a ação de emergência permanece visível.
 
-### Elementos de assinatura
-
-- Marca “GuIA Vital” com o “IA” destacado em uma cápsula coral.
-- Pílula de status “conteúdo revisado”.
-- Cartão de emergência coral com chamada explícita para o 192.
-
-### Interação e animação
-
-Usar transições curtas, suaves e funcionais: cartões elevam levemente no hover, tabs mudam por cor e sombra, e o indicador de seleção desliza sem exagero. Nenhuma animação deve atrasar a leitura em situação de emergência.
-
-### Tipografia
-
-Inter ou sistema sans-serif para leitura rápida. Títulos em peso 800, corpo em 400/500 e microcopy em 700. Contraste mínimo AA como regra.
-
-### Essência da marca
-
-Um guia inteligente para agir com mais clareza nos primeiros minutos — acessível, responsável e educativo.
-
-Personalidade: calmo, direto, cuidadoso.
-
-### Voz da marca
-
-- Títulos: “Clareza para agir quando importa.”
-- CTA: “Ver instruções agora” e “Treinar este tema”.
-
-### Conceito de marca
-
-Um monograma “G” formado por um caminho contínuo que termina em um pequeno ponto de orientação, acompanhado de uma cápsula “IA”. Nesta primeira etapa, o símbolo é reproduzido com CSS para não depender de imagens externas.
+O azul-petróleo comunica confiança; coral sinaliza atenção; o fundo marfim mantém a leitura confortável. A interface usa cartões arredondados, sombras suaves, transições curtas e tipografia sans-serif de alto contraste. Nenhuma animação deve atrasar a leitura em situação de emergência.

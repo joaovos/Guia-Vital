@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Serviço local da guIA Vital.
+
+Expõe POST /api/chat e mantém as credenciais no servidor. A resposta usa
+somente a base documental versionada e revisada em knowledge_base/.
+"""
+from __future__ import annotations
+
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+KNOWLEDGE_PATH = ROOT / "knowledge_base" / "knowledge-base.json"
+MODEL = "gpt-6-luna"
+MAX_MESSAGE_LENGTH = 1200
+MAX_BODY_LENGTH = 12000
+
+
+def load_knowledge() -> dict:
+    return json.loads(KNOWLEDGE_PATH.read_text(encoding="utf-8"))
+
+
+def protocol_context(knowledge: dict) -> str:
+    blocks = []
+    for protocol in knowledge.get("protocols", []):
+        references = " | ".join(
+            f"{ref['label']} — {ref['locator']} — {ref['url']}"
+            for ref in protocol.get("references", [])
+        )
+        steps = " ".join(
+            f"{index}. {step}" for index, step in enumerate(protocol.get("steps", []), 1)
+        )
+        blocks.append("\n".join([
+            f"PROTOCOLO: {protocol['title']}",
+            f"RESUMO: {protocol['summary']}",
+            f"PASSOS: {steps}",
+            f"EVITAR: {protocol['avoid']}",
+            f"BASE: {protocol['source_reference']}",
+            f"REFERÊNCIAS DOCUMENTADAS: {references}",
+        ]))
+    return "\n\n".join(blocks)
+
+
+def system_prompt(knowledge: dict) -> str:
+    return "\n".join([
+        "Você é a guIA, assistente educativa do GuIA Vital, em português brasileiro.",
+        "Sua função é explicar somente os cinco protocolos fornecidos no contexto: engasgo, queimadura, sangramento, convulsão e desmaio.",
+        "Use exclusivamente o contexto versionado e as referências institucionais documentadas nele. Não invente condutas, não complemente com conhecimento externo e não transforme uma inferência em protocolo.",
+        "Nunca faça diagnóstico, prescrição, indicação de medicamentos, doses ou avaliação de gravidade como se fosse profissional.",
+        "Se a pergunta estiver fora dos cinco temas, responda que o escopo é limitado a esses protocolos.",
+        "Se a pessoa descrever uma emergência atual, comece orientando a ligar para o SAMU 192 e seguir as instruções do atendente. Não faça chamadas automaticamente.",
+        "Responda de forma curta, calma e clara. Use passos numerados quando explicar uma sequência.",
+        "Quando usar um protocolo, finalize com uma linha curta no formato: Base: [referência correspondente].",
+        "Deixe claro que o GuIA Vital é educativo e que o conteúdo ainda depende de revisão profissional.",
+        "\nCONTEXTO VERSIONADO:\n" + protocol_context(knowledge),
+    ])
+
+
+def local_fallback(message: str, protocol_id: str | None, knowledge: dict) -> str:
+    normalized = message.lower()
+    protocols = knowledge.get("protocols", [])
+    protocol = next((item for item in protocols if item["title"].lower() in normalized), None)
+    if protocol is None:
+        protocol = next((item for item in protocols if item["id"] == protocol_id), None)
+    if protocol is None:
+        return "Posso ajudar somente com engasgo, queimadura, sangramento, convulsão ou desmaio. Em uma emergência real, ligue para o SAMU pelo 192."
+    if any(word in normalized for word in ("passo", "fazer", "agir", "como")):
+        steps = " ".join(f"{i}. {step}" for i, step in enumerate(protocol["steps"], 1))
+        return f"Encontrei o protocolo de {protocol['title']}. {steps}\n\nEsta é uma resposta local baseada no protocolo demonstrativo. Em uma emergência real, acione o SAMU 192."
+    return f"Posso explicar o protocolo de {protocol['title']}. {protocol['summary']} Para uma explicação detalhada, consulte os passos exibidos na tela. Esta é uma resposta local baseada no conteúdo versionado e não substitui atendimento profissional."
+
+
+def extract_text(payload: dict) -> str:
+    content = (((payload.get("choices") or [{}])[0]).get("message") or {}).get("content")
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        return " ".join(part.get("text", "") for part in content if isinstance(part, dict)).strip()
+    return ""
+
+
+def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
+    api_url = os.getenv("BUILT_IN_FORGE_API_URL")
+    api_key = os.getenv("BUILT_IN_FORGE_API_KEY")
+    if not api_url or not api_key:
+        raise RuntimeError("Credenciais do modelo não configuradas.")
+    endpoint = api_url.rstrip("/")
+    if not endpoint.endswith("/v1"):
+        endpoint += "/v1"
+    endpoint += "/chat/completions"
+    messages = [{"role": "system", "content": system_prompt(knowledge)}]
+    messages.extend({"role": turn["role"], "content": turn["content"][:1200]} for turn in history[-6:])
+    messages.append({"role": "user", "content": message})
+    body = json.dumps({
+        "model": MODEL,
+        "messages": messages,
+        "max_completion_tokens": 650,
+        "reasoning": {"effort": "low"},
+    }).encode("utf-8")
+    request = Request(endpoint, data=body, headers={
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }, method="POST")
+    try:
+        with urlopen(request, timeout=45) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError) as error:
+        raise RuntimeError("O serviço da guIA não respondeu.") from error
+    reply = extract_text(payload)
+    if not reply:
+        raise RuntimeError("A guIA não retornou uma resposta válida.")
+    return reply
+
+
+class AssistantHandler(BaseHTTPRequestHandler):
+    server_version = "GuIA-Vital-Assistant/1.0"
+
+    def _send(self, status: int, payload: dict) -> None:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self) -> None:
+        if self.path != "/api/chat":
+            self._send(404, {"error": "Rota não encontrada."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_BODY_LENGTH:
+                raise ValueError("Corpo da requisição inválido.")
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            message = str(body.get("message", "")).strip()[:MAX_MESSAGE_LENGTH]
+            if not message:
+                self._send(400, {"error": "Digite uma pergunta para a guIA."})
+                return
+            protocol_id = body.get("protocolId") if isinstance(body.get("protocolId"), str) else None
+            history = [
+                turn for turn in body.get("history", [])[-6:]
+                if isinstance(turn, dict) and turn.get("role") in {"user", "assistant"} and isinstance(turn.get("content"), str)
+            ]
+            knowledge = load_knowledge()
+            try:
+                reply = ask_model(message, history, knowledge)
+                self._send(200, {"reply": reply, "mode": "ai"})
+            except RuntimeError:
+                self._send(200, {"reply": local_fallback(message, protocol_id, knowledge), "mode": "local"})
+        except (ValueError, json.JSONDecodeError) as error:
+            self._send(400, {"error": str(error)})
+        except Exception:
+            self._send(500, {"error": "Não foi possível consultar a guIA."})
+
+    def log_message(self, format: str, *args: object) -> None:
+        print(f"[assistant] {format % args}", flush=True)
+
+
+def main() -> None:
+    host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "127.0.0.1")
+    port = int(os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
+    load_knowledge()
+    server = ThreadingHTTPServer((host, port), AssistantHandler)
+    print(f"[assistant] guIA Python em http://{host}:{port}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

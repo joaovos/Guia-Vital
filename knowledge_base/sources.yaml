@@ -1,0 +1,23 @@
+version: 1
+status: revisao-profissional-pendente
+sources:
+  - id: samu-ceara
+    label: SAMU Ceará — Primeiros socorros
+    url: https://www.samu.ce.gov.br/primeiros-socorros/
+    temas: [queimadura]
+  - id: samu-sp
+    label: SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos
+    url: https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf
+    temas: [engasgo, sangramento, convulsao, desmaio]
+  - id: bombeiros-goias
+    label: Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros
+    url: https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf
+    temas: [queimadura, sangramento, convulsao, desmaio]
+  - id: mec-unifap
+    label: MEC/UNIFAP — Guia de Primeiros Socorros
+    url: https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf
+    temas: [engasgo, queimadura, sangramento, convulsao, desmaio]
+  - id: cruz-vermelha
+    label: Comitê Internacional da Cruz Vermelha — Primeiros socorros
+    url: https://www.icrc.org/sites/default/files/external/doc/pt/assets/files/other/icrc_007_0870.pdf
+    temas: [engasgo]

@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-20",
+  "status": "Revisão profissional pendente",
+  "notice": "Base acadêmica revisada manualmente; revisão profissional pendente.",
+  "protocols": [
+    {
+      "id": "engasgo",
+      "title": "Engasgo",
+      "summary": "Orientações iniciais para reconhecer uma obstrução das vias aéreas.",
+      "steps": [
+        "Observe se a pessoa consegue falar, tossir ou respirar e mantenha o ambiente seguro.",
+        "Se ela consegue tossir, incentive a tosse e não ofereça água ou comida.",
+        "Se não consegue falar ou respirar, peça ajuda e acione o serviço de emergência.",
+        "Siga as orientações do atendente do serviço de emergência até a chegada do socorro."
+      ],
+      "avoid": "Não coloque os dedos na boca da pessoa sem conseguir visualizar o objeto.",
+      "source_reference": "SAMU-SP, pp. 18–22; MEC/UNIFAP, seção Engasgo; Cruz Vermelha, seção 6.1.1",
+      "references": [
+        {
+          "label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos",
+          "locator": "pp. 18–22 — Engasgo no adulto e na criança",
+          "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"
+        },
+        {
+          "label": "MEC/UNIFAP — Guia de Primeiros Socorros",
+          "locator": "seção Engasgo, pp. 8–9",
+          "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"
+        },
+        {
+          "label": "Comitê Internacional da Cruz Vermelha — Primeiros socorros",
+          "locator": "seção 6.1.1 — Via aérea: avaliação e controle",
+          "url": "https://www.icrc.org/sites/default/files/external/doc/pt/assets/files/other/icrc_007_0870.pdf"
+        }
+      ]
+    },
+    {
+      "id": "queimadura",
+      "title": "Queimadura",
+      "summary": "Primeiros cuidados para uma queimadura térmica comum.",
+      "steps": [
+        "Afaste a pessoa da fonte de calor e verifique se ainda existe algum risco no local.",
+        "Resfrie a área com água corrente em temperatura ambiente até aliviar o calor da lesão.",
+        "Retire objetos apertados próximos da região, antes que o inchaço aumente, sem remover tecido grudado.",
+        "Cubra suavemente com um pano limpo e procure atendimento quando houver sinais de gravidade."
+      ],
+      "avoid": "Não aplique pasta de dente, manteiga, óleo, borra de café ou gelo diretamente sobre a pele, e não estoure bolhas.",
+      "source_reference": "SAMU-CE, seção Queimaduras; MEC/UNIFAP, pp. 44–47; CBMGO, seção Queimaduras",
+      "references": [
+        {
+          "label": "SAMU Ceará — Primeiros socorros",
+          "locator": "seção Queimaduras",
+          "url": "https://www.samu.ce.gov.br/primeiros-socorros/"
+        },
+        {
+          "label": "MEC/UNIFAP — Guia de Primeiros Socorros",
+          "locator": "pp. 44–47 — Queimaduras",
+          "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"
+        },
+        {
+          "label": "Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros",
+          "locator": "seção Queimaduras",
+          "url": "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf"
+        }
+      ]
+    },
+    {
+      "id": "sangramento",
+      "title": "Sangramento",
+      "summary": "Como agir diante de um sangramento externo enquanto busca ajuda.",
+      "steps": [
+        "Verifique se o local é seguro e, se possível, proteja suas mãos.",
+        "Cubra o ferimento com pano limpo ou gaze e faça pressão direta contínua.",
+        "Se o material ficar encharcado, coloque outro pano por cima sem retirar o primeiro.",
+        "Peça ajuda e acione a emergência se o sangramento for intenso ou não diminuir."
+      ],
+      "avoid": "Não retire objetos cravados e não aplique café, açúcar, álcool ou outras substâncias no ferimento.",
+      "source_reference": "SAMU-SP, pp. 44–50; CBMGO, seção Hemorragias; MEC/UNIFAP, pp. 9–11",
+      "references": [
+        {
+          "label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos",
+          "locator": "pp. 44–50 — Sangramento",
+          "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"
+        },
+        {
+          "label": "Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros",
+          "locator": "seção Hemorragias",
+          "url": "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf"
+        },
+        {
+          "label": "MEC/UNIFAP — Guia de Primeiros Socorros",
+          "locator": "pp. 9–11 — Sangramento",
+          "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"
+        }
+      ]
+    },
+    {
+      "id": "convulsao",
+      "title": "Convulsão",
+      "summary": "Como proteger a pessoa durante uma crise convulsiva.",
+      "steps": [
+        "Afaste objetos que possam causar ferimentos e proteja a cabeça com algo macio.",
+        "Marque o tempo aproximado da crise e observe a respiração sem conter os movimentos.",
+        "Quando os movimentos cessarem, observe a respiração e coloque a pessoa de lado se for seguro fazê-lo.",
+        "Acione a emergência se for a primeira crise, houver crises repetidas, dificuldade para respirar ou demora para recuperar a consciência."
+      ],
+      "avoid": "Não coloque objetos ou os dedos na boca, não jogue água e não tente segurar os movimentos.",
+      "source_reference": "SAMU-SP, pp. 11–14; MEC/UNIFAP, pp. 13–14; CBMGO, seção Convulsões",
+      "references": [
+        {
+          "label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos",
+          "locator": "pp. 11–14 — Convulsão",
+          "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"
+        },
+        {
+          "label": "MEC/UNIFAP — Guia de Primeiros Socorros",
+          "locator": "pp. 13–14 — Convulsão e epilepsia",
+          "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"
+        },
+        {
+          "label": "Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros",
+          "locator": "seção Convulsões",
+          "url": "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf"
+        }
+      ]
+    },
+    {
+      "id": "desmaio",
+      "title": "Desmaio",
+      "summary": "Passos iniciais para cuidar de uma pessoa que perdeu a consciência.",
+      "steps": [
+        "Verifique se o ambiente está seguro e observe se a pessoa responde ao chamado.",
+        "Peça ajuda e verifique se ela está respirando normalmente.",
+        "Se estiver respirando, mantenha-a deitada e de lado quando for seguro fazê-lo; não ofereça nada pela boca enquanto estiver inconsciente.",
+        "Se não houver respiração normal ou se a consciência não retornar, acione imediatamente o SAMU 192."
+      ],
+      "avoid": "Não sacuda a pessoa, não jogue água, não coloque nada na boca e não ofereça líquidos enquanto estiver inconsciente.",
+      "source_reference": "SAMU-SP, pp. 15–18; MEC/UNIFAP, orientação sobre inconsciência; CBMGO, seção Desmaio",
+      "references": [
+        {
+          "label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos",
+          "locator": "pp. 15–18 — Desmaio ou mal súbito",
+          "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"
+        },
+        {
+          "label": "MEC/UNIFAP — Guia de Primeiros Socorros",
+          "locator": "orientações sobre inconsciência e acionamento do SAMU",
+          "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"
+        },
+        {
+          "label": "Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros",
+          "locator": "seção Desmaio",
+          "url": "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf"
+        }
+      ]
+    }
+  ]
+}

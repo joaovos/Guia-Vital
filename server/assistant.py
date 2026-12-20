@@ -2,22 +2,43 @@
 """Serviço local da guIA Vital.
 
 Expõe POST /api/chat e mantém as credenciais no servidor. A resposta usa
-somente a base documental versionada e revisada em knowledge_base/.
+somente a base documental revisada em knowledge_base/reviewed/ via RAG local.
 """
 from __future__ import annotations
 
 import json
 import os
-import unicodedata
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+try:
+    from rag_engine import FirstAidRetriever, SYSTEM_PROMPT, normalizar_texto
+except ImportError:
+    from server.rag_engine import FirstAidRetriever, SYSTEM_PROMPT, normalizar_texto
+
 ROOT = Path(__file__).resolve().parents[1]
-KNOWLEDGE_PATH = ROOT / "knowledge_base" / "knowledge-base.json"
 MAX_MESSAGE_LENGTH = 1200
 MAX_BODY_LENGTH = 12000
+
+_RETRIEVER: FirstAidRetriever | None = None
+
+FOLLOWUP_PREFIXES = (
+    "e se", "posso", "devo", "quanto", "quantos", "como", "mas",
+    "nao", "qual", "quais", "onde", "isso", "ele", "ela", "crianca", "bebe",
+)
+
+OUT_OF_SCOPE_REPLY = (
+    "Não encontrei um protocolo específico na base revisada do GuIA Vital para essa dúvida. "
+    "Se houver uma emergência acontecendo agora, ligue imediatamente para o **SAMU 192** "
+    "ou **Corpo de Bombeiros 193** e siga as instruções do atendente.\n\n"
+    "Atualmente posso orientar sobre emergências cotidianas e escolares cobertas pelos "
+    "manuais do SAMU 192 e MEC/UNIFAP (como engasgo, parada cardíaca/RCP, desmaio, "
+    "convulsão, queimaduras, sangramento, AVC, dor no peito, alergia/picadas, "
+    "crise de asma, afogamento, choque elétrico, fraturas e animais peçonhentos)."
+)
 
 
 def load_env_file() -> None:
@@ -33,83 +54,113 @@ def load_env_file() -> None:
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
-def load_knowledge() -> dict:
-    return json.loads(KNOWLEDGE_PATH.read_text(encoding="utf-8"))
+def get_retriever() -> FirstAidRetriever:
+    global _RETRIEVER
+    if _RETRIEVER is None:
+        _RETRIEVER = FirstAidRetriever()
+    return _RETRIEVER
 
 
-def protocol_context(knowledge: dict) -> str:
-    blocks = []
-    for protocol in knowledge.get("protocols", []):
-        references = " | ".join(
-            f"{ref['label']} — {ref['locator']} — {ref['url']}"
-            for ref in protocol.get("references", [])
-        )
-        steps = " ".join(
-            f"{index}. {step}" for index, step in enumerate(protocol.get("steps", []), 1)
-        )
-        blocks.append("\n".join([
-            f"PROTOCOLO: {protocol['title']}",
-            f"RESUMO: {protocol['summary']}",
-            f"PASSOS: {steps}",
-            f"EVITAR: {protocol['avoid']}",
-            f"BASE: {protocol['source_reference']}",
-            f"REFERÊNCIAS DOCUMENTADAS: {references}",
-        ]))
-    return "\n\n".join(blocks)
-
-
-def system_prompt(knowledge: dict) -> str:
-    return "\n".join([
-        "Você é a guIA, assistente educativa do GuIA Vital, em português brasileiro.",
-        "Sua função é explicar somente os cinco protocolos fornecidos no contexto: engasgo, queimadura, sangramento, convulsão e desmaio.",
-        "Use exclusivamente o contexto versionado e as referências institucionais documentadas nele. Não invente condutas, não complemente com conhecimento externo e não transforme uma inferência em protocolo.",
-        "Nunca faça diagnóstico, prescrição, indicação de medicamentos, doses ou avaliação de gravidade como se fosse profissional.",
-        "Se a pergunta estiver fora dos cinco temas, responda que o escopo é limitado a esses protocolos.",
-        "Se a pessoa descrever uma emergência atual, comece orientando a ligar para o SAMU 192 e seguir as instruções do atendente. Não faça chamadas automaticamente.",
-        "Responda de forma curta, calma e clara. Use passos numerados quando explicar uma sequência.",
-        "Quando usar um protocolo, finalize com uma linha curta no formato: Base: [referência correspondente].",
-        "Deixe claro que o GuIA Vital é educativo e que o conteúdo ainda depende de revisão profissional.",
-        "\nCONTEXTO VERSIONADO:\n" + protocol_context(knowledge),
-    ])
-
-
-def normalize_text(value: str) -> str:
-    without_accents = "".join(
-        char for char in unicodedata.normalize("NFD", value)
-        if unicodedata.category(char) != "Mn"
-    )
-    return without_accents.lower()
-
-
-TOPIC_KEYWORDS = {
-    "engasgo": ("engasgo", "engasgou", "engasgando", "sufocando", "objeto na garganta"),
-    "queimadura": ("queimadura", "queimou", "queimando", "fogo", "agua quente"),
-    "sangramento": ("sangramento", "sangrando", "sangue", "hemorragia", "ferida", "corte"),
-    "convulsao": ("convulsao", "convulsionando", "crise", "epilepsia"),
-    "desmaio": ("desmaio", "desmaiou", "desmaiada", "desmaiado", "inconsciente", "desfalecimento"),
-}
-
-
-def local_fallback(message: str, protocol_id: str | None, knowledge: dict) -> str:
-    normalized = normalize_text(message)
-    protocols = knowledge.get("protocols", [])
-    protocol_id_by_topic = next(
-        (topic for topic, keywords in TOPIC_KEYWORDS.items() if any(keyword in normalized for keyword in keywords)),
-        None,
-    )
-    protocol = next((item for item in protocols if item["id"] == protocol_id_by_topic), None)
-    if protocol is None:
-        protocol = next((item for item in protocols if normalize_text(item["title"]) in normalized), None)
-    if protocol is None:
-        protocol = next((item for item in protocols if item["id"] == protocol_id), None)
-    if protocol is None:
-        return "Posso ajudar somente com engasgo, queimadura, sangramento, convulsão ou desmaio. Em uma emergência real, ligue para o SAMU pelo 192."
-    steps = "\n".join(f"{i}. {step}" for i, step in enumerate(protocol["steps"], 1))
+def build_system_prompt() -> str:
     return (
-        f"Se isso está acontecendo agora, ligue para o SAMU 192 e siga as instruções do atendente.\n\n"
-        f"**Protocolo de {protocol['title']}**\n{steps}\n\n"
-        f"Evite: {protocol['avoid']}\n\n"
-        "Esta é uma resposta local baseada no conteúdo versionado e não substitui atendimento profissional."
+        f"{SYSTEM_PROMPT}\n\n"
+        "IDENTIDADE E TRANSPARÊNCIA DA guIA:\n"
+        "- Apresente-se sempre como a guIA (assistente educativa do GuIA Vital) em português brasileiro.\n"
+        "- Não faça chamadas telefônicas automaticamente; oriente a pessoa a ligar para o 192/193 quando necessário.\n"
+        "- Finalize sempre com uma linha curta no formato: `Base: [nome(s) da(s) fonte(s) usada(s)]`.\n"
+        "- Lembre brevemente que o conteúdo é educativo e não substitui atendimento médico profissional.\n"
+        "- Finalize com uma linha curta no formato `Base: Nome da fonte` (sem colchetes). Omita a linha `Base:` se a pergunta estiver fora do escopo.\n"
+    )
+
+
+def retrieve_with_context(
+    message: str,
+    history: list[dict],
+    protocol_id: str | None,
+    top_k: int = 4,
+) -> list[dict]:
+    """Recupera trechos da base considerando continuações curtas no histórico."""
+    retriever = get_retriever()
+    norm_msg = normalizar_texto(message).strip()
+    words = re.findall(r"[a-z0-9]+", norm_msg)
+
+    last_user_msg = next(
+        (turn["content"] for turn in reversed(history) if turn.get("role") == "user"),
+        "",
+    )
+
+    is_short_followup = (
+        bool(last_user_msg)
+        and len(words) <= 6
+        and norm_msg.startswith(FOLLOWUP_PREFIXES)
+    )
+
+    if is_short_followup:
+        hits = retriever.buscar(f"{last_user_msg} {message}", top_k=5, max_por_doc=3)
+        if hits:
+            return hits
+
+    hits = retriever.buscar(message, top_k=top_k)
+    if hits:
+        return hits
+
+    if last_user_msg:
+        hits = retriever.buscar(f"{last_user_msg} {message}", top_k=top_k)
+        if hits:
+            return hits
+
+    if protocol_id:
+        return retriever.buscar(protocol_id.replace("-", " ").replace("_", " "), top_k=top_k)
+
+    return []
+
+
+def build_rag_user_prompt(message: str, hits: list[dict]) -> str:
+    partes = [
+        f'### [PRIORIDADE {h["prioridade"]} | {h["fonte"]} | Tema: {h["titulo"]}]\n{h["texto"]}'
+        for h in hits
+    ]
+    bloco_contexto = "\n\n---\n\n".join(partes)
+    return (
+        f"BASE DE CONHECIMENTO RECUPERADA:\n\n{bloco_contexto}\n\n"
+        f"---\n\nPERGUNTA DO USUÁRIO:\n{message}"
+    )
+
+
+def format_sources(hits: list[dict]) -> list[dict]:
+    return [
+        {
+            "chunk_id": h["chunk_id"],
+            "titulo": h["titulo"],
+            "fonte": h["fonte"],
+            "prioridade": h["prioridade"],
+            "contexto": h["contexto"],
+            "score": h["score"],
+        }
+        for h in hits
+    ]
+
+
+def local_fallback(hits: list[dict]) -> str:
+    if not hits:
+        return OUT_OF_SCOPE_REPLY
+
+    principais = hits[:2]
+    trechos = []
+    fontes_unicas: list[str] = []
+    for h in principais:
+        texto_limpo = re.sub(r"^\[.*?\]\s*", "", h["texto"]).strip()
+        trechos.append(f"**{h['titulo']}**\n{texto_limpo}")
+        if h["fonte"] not in fontes_unicas:
+            fontes_unicas.append(h["fonte"])
+
+    corpo = "\n\n---\n\n".join(trechos)
+    return (
+        "Se isso está acontecendo agora, ligue imediatamente para o **SAMU 192** "
+        "(ou **Bombeiros 193**) e siga as instruções do atendente.\n\n"
+        f"{corpo}\n\n"
+        f"Base: {' | '.join(fontes_unicas)}\n"
+        "*(Resposta local baseada diretamente nos documentos revisados do GuIA Vital; não substitui atendimento profissional.)*"
     )
 
 
@@ -122,7 +173,7 @@ def extract_text(payload: dict) -> str:
     return ""
 
 
-def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
+def ask_model(message: str, history: list[dict], hits: list[dict]) -> str:
     is_gemini = bool(os.getenv("GEMINI_API_KEY"))
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("BUILT_IN_FORGE_API_KEY")
     api_url = os.getenv("GEMINI_API_URL") or os.getenv("BUILT_IN_FORGE_API_URL")
@@ -130,29 +181,43 @@ def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
         api_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
     if not api_url or not api_key:
         raise RuntimeError("Credenciais do modelo não configuradas.")
+
     endpoint = api_url.rstrip("/")
     if not endpoint.endswith(("/v1", "/v1beta/openai", "/chat/completions")):
         endpoint += "/v1"
     if not endpoint.endswith("/chat/completions"):
         endpoint += "/chat/completions"
+
     model = os.getenv("GUIAVITAL_MODEL") or ("gemini-3.5-flash-lite" if is_gemini else "gpt-6-luna")
-    messages = [{"role": "system", "content": system_prompt(knowledge)}]
-    messages.extend({"role": turn["role"], "content": turn["content"][:1200]} for turn in history[-6:])
-    messages.append({"role": "user", "content": message})
-    request_payload = {
+
+    messages = [{"role": "system", "content": build_system_prompt()}]
+    messages.extend(
+        {"role": turn["role"], "content": turn["content"][:1200]}
+        for turn in history[-6:]
+    )
+    messages.append({"role": "user", "content": build_rag_user_prompt(message, hits)})
+
+    request_payload: dict = {
         "model": model,
         "messages": messages,
-        "max_completion_tokens": 650,
+        "temperature": 0.15,
+        "max_completion_tokens": 2500,
     }
     if is_gemini:
         request_payload["reasoning_effort"] = "low"
     else:
         request_payload["reasoning"] = {"effort": "low"}
+
     body = json.dumps(request_payload).encode("utf-8")
-    request = Request(endpoint, data=body, headers={
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }, method="POST")
+    request = Request(
+        endpoint,
+        data=body,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
     try:
         with urlopen(request, timeout=45) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -161,6 +226,15 @@ def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
         raise RuntimeError(f"API retornou HTTP {error.code}: {detail}") from error
     except (URLError, TimeoutError) as error:
         raise RuntimeError("O serviço da guIA não respondeu.") from error
+
+    choice = (payload.get("choices") or [{}])[0]
+    finish_reason = choice.get("finish_reason")
+    if finish_reason and finish_reason != "stop":
+        print(
+            f"[assistant] aviso: finish_reason={finish_reason} usage={payload.get('usage')}",
+            flush=True,
+        )
+
     reply = extract_text(payload)
     if not reply:
         raise RuntimeError("A guIA não retornou uma resposta válida.")
@@ -168,7 +242,7 @@ def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
 
 
 class AssistantHandler(BaseHTTPRequestHandler):
-    server_version = "GuIA-Vital-Assistant/1.0"
+    server_version = "GuIA-Vital-Assistant/2.0"
 
     def _send(self, status: int, payload: dict) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -192,21 +266,34 @@ class AssistantHandler(BaseHTTPRequestHandler):
             if not message:
                 self._send(400, {"error": "Digite uma pergunta para a guIA."})
                 return
+
             protocol_id = body.get("protocolId") if isinstance(body.get("protocolId"), str) else None
             history = [
-                turn for turn in body.get("history", [])[-6:]
-                if isinstance(turn, dict) and turn.get("role") in {"user", "assistant"} and isinstance(turn.get("content"), str)
+                turn
+                for turn in body.get("history", [])[-6:]
+                if isinstance(turn, dict)
+                and turn.get("role") in {"user", "assistant"}
+                and isinstance(turn.get("content"), str)
             ]
-            knowledge = load_knowledge()
+
+            hits = retrieve_with_context(message, history, protocol_id, top_k=4)
+            sources = format_sources(hits)
+
+            # Sem trechos relevantes na base: não deixa o LLM improvisar conduta clínica
+            if not hits:
+                self._send(200, {"reply": OUT_OF_SCOPE_REPLY, "mode": "guardrail", "sources": []})
+                return
+
             try:
-                reply = ask_model(message, history, knowledge)
-                self._send(200, {"reply": reply, "mode": "ai"})
+                reply = ask_model(message, history, hits)
+                self._send(200, {"reply": reply, "mode": "ai", "sources": sources})
             except RuntimeError as error:
                 print(f"[assistant] usando fallback local: {error}", flush=True)
-                self._send(200, {"reply": local_fallback(message, protocol_id, knowledge), "mode": "local"})
+                self._send(200, {"reply": local_fallback(hits), "mode": "local", "sources": sources})
         except (ValueError, json.JSONDecodeError) as error:
             self._send(400, {"error": str(error)})
-        except Exception:
+        except Exception as error:
+            print(f"[assistant] erro interno: {error}", flush=True)
             self._send(500, {"error": "Não foi possível consultar a guIA."})
 
     def log_message(self, format: str, *args: object) -> None:
@@ -217,7 +304,8 @@ def main() -> None:
     load_env_file()
     host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "127.0.0.1")
     port = int(os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
-    load_knowledge()
+    retriever = get_retriever()
+    print(f"[assistant] Base RAG carregada: {len(retriever.chunks)} chunks.", flush=True)
     server = ThreadingHTTPServer((host, port), AssistantHandler)
     print(f"[assistant] guIA Python em http://{host}:{port}", flush=True)
     try:

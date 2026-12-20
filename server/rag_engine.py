@@ -17,8 +17,8 @@ REGRAS OBRIGATÓRIAS DE SEGURANÇA:
 1. Baseie-se EXCLUSIVAMENTE nos trechos da base de conhecimento fornecidos abaixo. Nunca invente manobras, dosagens ou protocolos fora do contexto.
 2. Números de emergência no Brasil: SAMU = 192 | Corpo de Bombeiros = 193 | Polícia Militar = 190.
 3. Hierarquia das fontes:
-   - Prioridade 1 (Manual SAMU 192): prevalece em qualquer dúvida ou conflito técnico (ex.: em picada de abelha, NÃO usar pinça; em parada cardíaca de leigos, priorizar compressões torácicas contínuas e DEA).
-   - Prioridade 2 (Guia MEC/UNIFAP): use para orientações de ambiente escolar/infantil e para temas exclusivos (crise de asma, afogamento, choque elétrico, fraturas/luxação/entorse, mordeduras e animais peçonhentos).
+  - Prioridade 1 (Manual SAMU 192): prevalece em qualquer dúvida ou conflito técnico (ex.: em picada de abelha, NÃO usar pinça; em parada cardíaca de leigos, priorizar compressões torácicas contínuas e DEA).
+  - Prioridade 2 (Guia MEC/UNIFAP): use para orientações de ambiente escolar/infantil e para temas exclusivos (crise de asma, afogamento, choque elétrico, fraturas/luxação/entorse, mordeduras e animais peçonhentos).
 4. Nunca dê diagnóstico médico e nunca receite medicamentos.
 5. Se a pergunta não estiver coberta pela base ou envolver risco grave imediato, diga isso com clareza e oriente acionar o SAMU 192 ou Bombeiros 193 imediatamente.
 
@@ -38,6 +38,7 @@ STOPWORDS_PT = {
     "minha", "ele", "ela", "eles", "elas", "muito", "pode", "posso", "devo",
     "fazer", "estao", "estou", "aqui", "ali", "pelo", "pela", "sobre", "alguem",
     "pessoa", "filho", "filha", "nao", "sim", "dar", "teve", "estava",
+    "me", "te", "lhe", "quero", "gostaria", "diga", "fale",
 }
 
 TERMOS_ESCOLARES = {
@@ -174,6 +175,16 @@ def expandir_consulta(pergunta: str) -> str:
             # Repete 2x para reforçar o conceito clínico central identificado
             extras.append(expansao)
             extras.append(expansao)
+
+    # Reforça o protocolo de menor de 1 ano quando há engasgo + bebê
+    if re.search(r"\b(?:engasg\w*|sufoc\w*|heimlich|ental\w*)\b", norm) and re.search(
+        r"\b(?:bebe|bebes|lactente\w*|recem[\s-]?nascido\w*|menor\s+de\s+1\s+ano|menos\s+de\s+1\s+ano)\b",
+        norm,
+    ):
+        alvo_bebe = "bebe menor ano barriga baixo cinco golpes costas cinco compressoes torax"
+        extras.append(alvo_bebe)
+        extras.append(alvo_bebe)
+
     return f"{norm} {' '.join(extras)}" if extras else norm
 
 
@@ -229,6 +240,7 @@ class FirstAidRetriever:
         top_k: int = 4,
         max_por_doc: int = 2,
         corte_relativo: float = 0.35,
+        score_minimo_abs: float = 5.0,
     ) -> list[dict]:
         norm_orig = normalizar_texto(pergunta)
         contexto_escolar = any(
@@ -274,7 +286,9 @@ class FirstAidRetriever:
 
         ranqueados.sort(key=lambda x: x[0], reverse=True)
         melhor_score = ranqueados[0][0]
-        score_minimo = melhor_score * corte_relativo
+        if melhor_score < score_minimo_abs:
+            return []
+        score_minimo = max(score_minimo_abs, melhor_score * corte_relativo)
 
         selecionados: list[dict] = []
         contagem_doc: Counter = Counter()
@@ -321,6 +335,7 @@ if __name__ == "__main__":
         "Posso dar água para alguém com dor forte no peito?",
         "Uma criança tomou choque na tomada da sala",
         "Meu avô está com a boca torta e fala enrolada",
+        "Meu vizinho engasgou com um pedaço de carne. E se for um bebê?",
     ]
 
     for p in perguntas_teste:

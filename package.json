@@ -1,13 +1,13 @@
 {
   "name": "guiavital",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-with-python.mjs --host 0.0.0.0",
     "dev:web": "vite --host 0.0.0.0",
-    "assistant": "python3 server/assistant.py",
-    "build:knowledge": "python3 pipeline/build_knowledge_base.py",
+    "assistant": "python server/assistant.py",
+    "build:knowledge": "python pipeline/build_knowledge_base.py",
     "build": "npm run build:knowledge && tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0"
   },

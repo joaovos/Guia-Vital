@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -72,18 +73,44 @@ def system_prompt(knowledge: dict) -> str:
     ])
 
 
+def normalize_text(value: str) -> str:
+    without_accents = "".join(
+        char for char in unicodedata.normalize("NFD", value)
+        if unicodedata.category(char) != "Mn"
+    )
+    return without_accents.lower()
+
+
+TOPIC_KEYWORDS = {
+    "engasgo": ("engasgo", "engasgou", "engasgando", "sufocando", "objeto na garganta"),
+    "queimadura": ("queimadura", "queimou", "queimando", "fogo", "agua quente"),
+    "sangramento": ("sangramento", "sangrando", "sangue", "hemorragia", "ferida", "corte"),
+    "convulsao": ("convulsao", "convulsionando", "crise", "epilepsia"),
+    "desmaio": ("desmaio", "desmaiou", "desmaiada", "desmaiado", "inconsciente", "desfalecimento"),
+}
+
+
 def local_fallback(message: str, protocol_id: str | None, knowledge: dict) -> str:
-    normalized = message.lower()
+    normalized = normalize_text(message)
     protocols = knowledge.get("protocols", [])
-    protocol = next((item for item in protocols if item["title"].lower() in normalized), None)
+    protocol_id_by_topic = next(
+        (topic for topic, keywords in TOPIC_KEYWORDS.items() if any(keyword in normalized for keyword in keywords)),
+        None,
+    )
+    protocol = next((item for item in protocols if item["id"] == protocol_id_by_topic), None)
+    if protocol is None:
+        protocol = next((item for item in protocols if normalize_text(item["title"]) in normalized), None)
     if protocol is None:
         protocol = next((item for item in protocols if item["id"] == protocol_id), None)
     if protocol is None:
         return "Posso ajudar somente com engasgo, queimadura, sangramento, convulsão ou desmaio. Em uma emergência real, ligue para o SAMU pelo 192."
-    if any(word in normalized for word in ("passo", "fazer", "agir", "como")):
-        steps = " ".join(f"{i}. {step}" for i, step in enumerate(protocol["steps"], 1))
-        return f"Encontrei o protocolo de {protocol['title']}. {steps}\n\nEsta é uma resposta local baseada no protocolo demonstrativo. Em uma emergência real, acione o SAMU 192."
-    return f"Posso explicar o protocolo de {protocol['title']}. {protocol['summary']} Para uma explicação detalhada, consulte os passos exibidos na tela. Esta é uma resposta local baseada no conteúdo versionado e não substitui atendimento profissional."
+    steps = "\n".join(f"{i}. {step}" for i, step in enumerate(protocol["steps"], 1))
+    return (
+        f"Se isso está acontecendo agora, ligue para o SAMU 192 e siga as instruções do atendente.\n\n"
+        f"**Protocolo de {protocol['title']}**\n{steps}\n\n"
+        f"Evite: {protocol['avoid']}\n\n"
+        "Esta é uma resposta local baseada no conteúdo versionado e não substitui atendimento profissional."
+    )
 
 
 def extract_text(payload: dict) -> str:
@@ -129,7 +156,10 @@ def ask_model(message: str, history: list[dict], knowledge: dict) -> str:
     try:
         with urlopen(request, timeout=45) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError) as error:
+    except HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"API retornou HTTP {error.code}: {detail}") from error
+    except (URLError, TimeoutError) as error:
         raise RuntimeError("O serviço da guIA não respondeu.") from error
     reply = extract_text(payload)
     if not reply:
@@ -171,7 +201,8 @@ class AssistantHandler(BaseHTTPRequestHandler):
             try:
                 reply = ask_model(message, history, knowledge)
                 self._send(200, {"reply": reply, "mode": "ai"})
-            except RuntimeError:
+            except RuntimeError as error:
+                print(f"[assistant] usando fallback local: {error}", flush=True)
                 self._send(200, {"reply": local_fallback(message, protocol_id, knowledge), "mode": "local"})
         except (ValueError, json.JSONDecodeError) as error:
             self._send(400, {"error": str(error)})

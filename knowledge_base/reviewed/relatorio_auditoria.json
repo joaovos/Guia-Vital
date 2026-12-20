@@ -1,0 +1,463 @@
+{
+  "arquivos_processados": [
+    "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+    "GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"
+  ],
+  "arquivos_descartados": [
+    {
+      "arquivo": "cartilha-primeiros-socorros.pdf",
+      "motivo": "Diagramação em livreto dobrado (páginas fora de ordem), texto institucional de GO e protocolos desatualizados de RCP infantil (5:1)."
+    },
+    {
+      "arquivo": "icrc_007_0870.pdf",
+      "motivo": "Manual do CICV voltado a socorristas em conflitos armados/guerra; conflita com protocolos civis para leigos (torniquete, tração de fraturas, hidratação em trauma)."
+    },
+    {
+      "arquivo": "Primeiros Socorros - Serviço de Atendimento Móvel de Urgência.pdf",
+      "motivo": "Impressão de página web (1 pág.) com instrução de RCP cortada por aviso de cookies."
+    }
+  ],
+  "total_documentos_md": 29,
+  "total_chunks_jsonl": 88,
+  "correcoes_aplicadas": [
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 6,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 4 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 7,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 2 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 8,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 3 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 9,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 4 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 10,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 12,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 13,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 16,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 17,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 2 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 18,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 22,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 25,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 26,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 2 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 27,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 29,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 32,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 34,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 35,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 2 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 37,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 2 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 38,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 2 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 39,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 40,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 41,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 42,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 45,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 3 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 49,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 50,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 51,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 4 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 52,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 53,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 54,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 55,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 56,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 59,
+      "regra": "erro_digitacao_rcp",
+      "detalhe": "Corrigido 'até chegar a 200' para 'até chegar a 1200 (aproximadamente 2 minutos)'."
+    },
+    {
+      "arquivo": "MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf",
+      "pagina_pdf": 60,
+      "regra": "normalizacao_regional",
+      "detalhe": "Normalizadas 1 ocorrências de 'SAMU-192 São Paulo' para 'SAMU 192'."
+    },
+    {
+      "arquivo": "GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf",
+      "pagina_pdf": 34,
+      "regra": "conflito_protocolo_abelha_pinca",
+      "detalhe": "Substituída instrução de 'retirar ferrão com pinça' por raspagem sem pinça (alinhado ao SAMU-SP)."
+    },
+    {
+      "arquivo": "GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf",
+      "pagina_pdf": 50,
+      "regra": "telefones_emergencia_invertidos",
+      "detalhe": "Corrigidas 1 ocorrências de 'SAMU-193 ou Bombeiros 192' para 'SAMU 192 ou Bombeiros 193'."
+    },
+    {
+      "arquivo": "GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf",
+      "pagina_pdf": 52,
+      "regra": "telefones_emergencia_invertidos",
+      "detalhe": "Corrigidas 1 ocorrências de 'SAMU-193 ou Bombeiros 192' para 'SAMU 192 ou Bombeiros 193'."
+    },
+    {
+      "arquivo": "GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf",
+      "pagina_pdf": 53,
+      "regra": "correcao_clinica_queimaduras_p52",
+      "detalhe": "Substituído bloco corrompido em 'O QUE NÃO SE DEVE FAZER?' que repetia ações de 'Como agir'."
+    }
+  ],
+  "documentos_gerados": [
+    {
+      "arquivo": "geral_01_fundamentos_e_seguranca.md",
+      "titulo": "Fundamentos de Primeiros Socorros e Segurança da Cena",
+      "prioridade": 1,
+      "caracteres": 4120,
+      "chunks": 4
+    },
+    {
+      "arquivo": "geral_02_convulsao.md",
+      "titulo": "Convulsão (Crise Epiléptica)",
+      "prioridade": 1,
+      "caracteres": 2048,
+      "chunks": 2
+    },
+    {
+      "arquivo": "geral_03_desmaio_mal_subito.md",
+      "titulo": "Desmaio ou Mal Súbito",
+      "prioridade": 1,
+      "caracteres": 2461,
+      "chunks": 3
+    },
+    {
+      "arquivo": "geral_04_engasgo_adulto.md",
+      "titulo": "Engasgo no Adulto",
+      "prioridade": 1,
+      "caracteres": 2393,
+      "chunks": 3
+    },
+    {
+      "arquivo": "geral_05_engasgo_bebe_crianca.md",
+      "titulo": "Engasgo no Bebê e na Criança",
+      "prioridade": 1,
+      "caracteres": 2773,
+      "chunks": 3
+    },
+    {
+      "arquivo": "geral_06_parto_emergencia.md",
+      "titulo": "Parto de Emergência",
+      "prioridade": 1,
+      "caracteres": 2729,
+      "chunks": 3
+    },
+    {
+      "arquivo": "geral_07_alergia_e_picada_insetos.md",
+      "titulo": "Alergia Grave (Anafilaxia) e Picadas de Insetos",
+      "prioridade": 1,
+      "caracteres": 2192,
+      "chunks": 2
+    },
+    {
+      "arquivo": "geral_08_dor_no_peito.md",
+      "titulo": "Dor no Peito (Suspeita de Infarto)",
+      "prioridade": 1,
+      "caracteres": 1051,
+      "chunks": 1
+    },
+    {
+      "arquivo": "geral_09_dificuldade_respirar.md",
+      "titulo": "Dificuldade para Respirar",
+      "prioridade": 1,
+      "caracteres": 1432,
+      "chunks": 2
+    },
+    {
+      "arquivo": "geral_10_avc_derrame.md",
+      "titulo": "Acidente Vascular Cerebral (AVC / Derrame)",
+      "prioridade": 1,
+      "caracteres": 1667,
+      "chunks": 2
+    },
+    {
+      "arquivo": "geral_11_crise_psiquiatrica.md",
+      "titulo": "Crise Psiquiátrica, Agressividade ou Comportamento Depressivo",
+      "prioridade": 1,
+      "caracteres": 1527,
+      "chunks": 2
+    },
+    {
+      "arquivo": "geral_12_sangramento_e_torniquete.md",
+      "titulo": "Sangramento, Hemorragia Grave e Torniquete",
+      "prioridade": 1,
+      "caracteres": 3239,
+      "chunks": 4
+    },
+    {
+      "arquivo": "geral_13_queda_acidentes_trauma.md",
+      "titulo": "Quedas, Atropelamento, Acidentes e Agressões",
+      "prioridade": 1,
+      "caracteres": 3436,
+      "chunks": 4
+    },
+    {
+      "arquivo": "geral_14_queimadura.md",
+      "titulo": "Queimaduras",
+      "prioridade": 1,
+      "caracteres": 2687,
+      "chunks": 3
+    },
+    {
+      "arquivo": "geral_15_parada_cardiaca_rcp_dea.md",
+      "titulo": "Parada Cardíaca, RCP e Uso do DEA",
+      "prioridade": 1,
+      "caracteres": 2610,
+      "chunks": 3
+    },
+    {
+      "arquivo": "geral_16_prevencao_acidentes_criancas.md",
+      "titulo": "Prevenção de Acidentes com Crianças (Aviso aos Pais)",
+      "prioridade": 1,
+      "caracteres": 988,
+      "chunks": 1
+    },
+    {
+      "arquivo": "escolar_01_primeiros_passos.md",
+      "titulo": "Primeiros Passos no Ambiente Escolar",
+      "prioridade": 2,
+      "caracteres": 3725,
+      "chunks": 4
+    },
+    {
+      "arquivo": "escolar_02_engasgo_infantil.md",
+      "titulo": "Engasgo na Escola (Bebês e Crianças)",
+      "prioridade": 2,
+      "caracteres": 3209,
+      "chunks": 5
+    },
+    {
+      "arquivo": "escolar_03_trauma_cabeca_prevencao.md",
+      "titulo": "Ferimentos na Cabeça (TCE) e Prevenção Escolar",
+      "prioridade": 2,
+      "caracteres": 2096,
+      "chunks": 2
+    },
+    {
+      "arquivo": "escolar_04_sangramento_nasal_boca.md",
+      "titulo": "Sangramento Nasal e Ferimentos na Boca (Contexto Escolar)",
+      "prioridade": 2,
+      "caracteres": 2582,
+      "chunks": 3
+    },
+    {
+      "arquivo": "escolar_05_convulsao_escola.md",
+      "titulo": "Convulsão e Epilepsia na Escola",
+      "prioridade": 2,
+      "caracteres": 1237,
+      "chunks": 2
+    },
+    {
+      "arquivo": "escolar_06_alergia_escola.md",
+      "titulo": "Alergia e Anafilaxia na Escola",
+      "prioridade": 2,
+      "caracteres": 4325,
+      "chunks": 7
+    },
+    {
+      "arquivo": "escolar_07_animais_peconhentos.md",
+      "titulo": "Animais Peçonhentos (Cobras, Aranhas, Escorpiões e Arraias)",
+      "prioridade": 2,
+      "caracteres": 2703,
+      "chunks": 4
+    },
+    {
+      "arquivo": "escolar_08_picadas_insetos_mordeduras.md",
+      "titulo": "Picadas de Insetos e Mordeduras na Escola",
+      "prioridade": 2,
+      "caracteres": 3917,
+      "chunks": 5
+    },
+    {
+      "arquivo": "escolar_09_fratura_luxacao_entorse.md",
+      "titulo": "Fraturas (Fechada e Exposta), Luxação e Entorses",
+      "prioridade": 2,
+      "caracteres": 2530,
+      "chunks": 5
+    },
+    {
+      "arquivo": "escolar_10_crise_asma_escola.md",
+      "titulo": "Crise de Asma na Escola",
+      "prioridade": 2,
+      "caracteres": 1685,
+      "chunks": 2
+    },
+    {
+      "arquivo": "escolar_11_choque_eletrico.md",
+      "titulo": "Choque Elétrico (Prevenção e Primeiros Socorros)",
+      "prioridade": 2,
+      "caracteres": 2050,
+      "chunks": 2
+    },
+    {
+      "arquivo": "escolar_12_afogamento.md",
+      "titulo": "Afogamento (Prevenção e Primeiros Socorros)",
+      "prioridade": 2,
+      "caracteres": 1219,
+      "chunks": 2
+    },
+    {
+      "arquivo": "escolar_13_queimaduras_escola.md",
+      "titulo": "Queimaduras no Ambiente Escolar",
+      "prioridade": 2,
+      "caracteres": 2190,
+      "chunks": 3
+    }
+  ]
+}

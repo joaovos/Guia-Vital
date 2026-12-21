@@ -1,18 +1,79 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { protocols, type Protocol } from "./data/protocols";
+import { getQuizQuestions } from "./data/quizQuestions";
 import { GuiaChat, type PendingPrompt } from "./components/GuiaChat";
+import { AuthPage, type AuthMode } from "./components/AuthPage";
+import { SourcesPage } from "./components/SourcesPage";
+import {
+  NAME_MAX_LENGTH,
+  formatBrazilPhone,
+  getCurrentUser,
+  loadGuestContact,
+  logoutUser,
+  phoneDigits,
+  saveGuestContact,
+  syncActiveChatContact,
+  updateUserContact,
+  updateUserProgress,
+  validatePersonName,
+  type AuthUser,
+  type Contact,
+} from "./utils/auth";
 import "./components/guia-chat.css";
+import "./components/auth.css";
+import "./components/hero-carousel.css";
+import "./components/sources-page.css";
+import "./components/quiz-page.css";
 
-type Mode = "emergency" | "study";
-type View = "home" | "progress" | "quiz";
-type Contact = { name: string; phone: string };
+type View = "home" | "progress" | "quiz" | "auth" | "sources";
 type IconName = "arrow" | "back" | "book" | "brain" | "chart" | "check" | "chevron" | "clock" | "emergency" | "headset" | "pause" | "phone" | "play" | "save" | "stop" | "user" | "volume";
+
+const GUEST_PROGRESS_KEY = "guiavital-progress";
 
 const SIDEBAR_QUICK_PROMPTS = [
   "Engasgo em bebê",
   "Queimadura na escola",
   "Adulto não respira",
 ];
+
+const HELP_SLIDES: {
+  number: string;
+  title: string;
+  description: string;
+  icon: IconName;
+  tone: string;
+}[] = [
+  {
+    number: "01",
+    title: "Escolha o modo",
+    description: "Emergência ou estudo",
+    icon: "emergency",
+    tone: "teal",
+  },
+  {
+    number: "02",
+    title: "Leia ou ouça",
+    description: "Passos curtos e claros",
+    icon: "volume",
+    tone: "coral",
+  },
+  {
+    number: "03",
+    title: "Aprenda sempre",
+    description: "Treine antes de precisar",
+    icon: "book",
+    tone: "gold",
+  },
+];
+
+function loadGuestProgress(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(GUEST_PROGRESS_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -38,16 +99,174 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg {...common}>{paths[name]}</svg>;
 }
 
-function Brand() { return <a className="brand" href="#top" aria-label="GuIA Vital, início"><span className="brand-mark">G</span><span>Gu<span className="brand-ia">IA</span> Vital</span></a>; }
-
-function formatBrazilPhone(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 11);
-  if (digits.length <= 2) return digits ? `(${digits}` : "";
-  if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+function Brand({ onClick }: { onClick?: () => void }) {
+  return (
+    <a className="brand" href="#top" onClick={onClick} aria-label="GuIA Vital, início">
+      <span className="brand-mark">G</span>
+      <span>Gu<span className="brand-ia">IA</span> Vital</span>
+    </a>
+  );
 }
 
-function phoneDigits(value: string) { return value.replace(/\D/g, ""); }
+function HeroCarousel() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
+
+  const goToPrev = useCallback(() => {
+    setActive((prev) => (prev - 1 + HELP_SLIDES.length) % HELP_SLIDES.length);
+  }, []);
+
+  const goToNext = useCallback(() => {
+    setActive((prev) => (prev + 1) % HELP_SLIDES.length);
+  }, []);
+
+  useEffect(() => {
+    if (paused || isHovered || isFocused) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActive((prev) => (prev + 1) % HELP_SLIDES.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [active, paused, isHovered, isFocused]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goToPrev();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goToNext();
+    }
+  };
+
+  return (
+    <aside
+      className="hero-carousel"
+      id="como-funciona"
+      role="region"
+      aria-roledescription="carrossel"
+      aria-label="Como o GuIA Vital ajuda"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsFocused(false);
+        }
+      }}
+      onTouchStart={(event) => {
+        touchStartXRef.current = event.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(event) => {
+        if (touchStartXRef.current === null) return;
+        const endX = event.changedTouches[0]?.clientX ?? touchStartXRef.current;
+        const delta = touchStartXRef.current - endX;
+        touchStartXRef.current = null;
+        if (delta > 40) goToNext();
+        else if (delta < -40) goToPrev();
+      }}
+    >
+      <div className="hero-carousel-head">
+        <span className="hero-carousel-mark">
+          <Icon name="brain" size={19} />
+        </span>
+        <div className="hero-carousel-heading">
+          <strong>Como o GuIA Vital ajuda</strong>
+          <small>Informação certa, no momento certo.</small>
+        </div>
+        <span className="hero-carousel-count" aria-hidden="true">
+          {String(active + 1).padStart(2, "0")}/{String(HELP_SLIDES.length).padStart(2, "0")}
+        </span>
+      </div>
+
+      <div className="hero-carousel-viewport">
+        <div
+          className="hero-carousel-track"
+          style={{ transform: `translateX(-${active * 100}%)` }}
+          aria-live={paused || isHovered || isFocused ? "polite" : "off"}
+        >
+          {HELP_SLIDES.map((slide, index) => (
+            <div
+              className="hero-carousel-slide"
+              key={slide.number}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`Passo ${index + 1} de ${HELP_SLIDES.length}`}
+              aria-hidden={active !== index}
+            >
+              <div className="hero-slide-card">
+                <div className="hero-slide-top">
+                  <span className="hero-slide-number">{slide.number}</span>
+                  <span className={`hero-slide-icon ${slide.tone}`}>
+                    <Icon name={slide.icon} size={20} />
+                  </span>
+                </div>
+                <strong>{slide.title}</strong>
+                <p>{slide.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="hero-carousel-footer">
+        <div className="hero-carousel-dots" aria-label="Escolher passo">
+          {HELP_SLIDES.map((slide, index) => (
+            <button
+              key={slide.number}
+              type="button"
+              className={`hero-carousel-dot ${active === index ? "active" : ""}`}
+              aria-label={`Ir para o passo ${slide.number}: ${slide.title}`}
+              aria-current={active === index ? "true" : undefined}
+              onClick={() => setActive(index)}
+            />
+          ))}
+        </div>
+
+        <div className="hero-carousel-controls">
+          <button
+            type="button"
+            className="hero-carousel-btn"
+            aria-label={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
+            aria-pressed={paused}
+            title={paused ? "Retomar" : "Pausar"}
+            onClick={() => setPaused((prev) => !prev)}
+          >
+            <Icon name={paused ? "play" : "pause"} size={14} />
+          </button>
+          <button
+            type="button"
+            className="hero-carousel-btn"
+            aria-label="Slide anterior"
+            onClick={goToPrev}
+          >
+            <span className="flip-icon">
+              <Icon name="chevron" size={16} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="hero-carousel-btn"
+            aria-label="Próximo slide"
+            onClick={goToNext}
+          >
+            <Icon name="chevron" size={16} />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
 
 function ProtocolCard({ protocol, onSelect }: { protocol: Protocol; onSelect: (protocol: Protocol) => void }) {
   const icon = protocol.id === "engasgo" ? "emergency" : protocol.id === "convulsao" ? "brain" : "headset";
@@ -63,46 +282,1085 @@ function VoiceControls({ protocol }: { protocol: Protocol }) {
   return <div className="voice-box"><div className="voice-heading"><span className="voice-dot"><Icon name="volume" size={16} /></span><span><strong>Ouvir instruções</strong><small>{supported ? "Áudio em português brasileiro" : "Voz não disponível neste navegador"}</small></span></div><div className="voice-actions"><button className="voice-btn primary" onClick={speak} disabled={!supported}><Icon name={speaking ? "volume" : "play"} size={15} /> {speaking ? "Reproduzindo" : "Iniciar"}</button><button className="voice-btn" onClick={pause} disabled={!supported}><Icon name="pause" size={15} /> Pausar</button><button className="voice-btn" onClick={stop} disabled={!supported}><Icon name="stop" size={15} /> Parar</button></div></div>;
 }
 
-function QuizPage({ protocol, answer, onAnswer, onSelectTopic, onBack }: { protocol: Protocol; answer: number | null; onAnswer: (answer: number) => void; onSelectTopic: (protocol: Protocol) => void; onBack: () => void }) {
-  const answered = answer !== null;
-  const correct = answer === protocol.answer;
-  return <main className="quiz-page"><div className="quiz-page-top"><button className="back-link" onClick={onBack}><Icon name="back" size={16} /> Voltar para o guia</button><span className="section-kicker">Modo de estudo · Quiz</span><h1>Vamos revisar <span>{protocol.title.toLowerCase()}</span>?</h1><p>Leia a pergunta com calma e escolha a alternativa que melhor corresponde ao protocolo.</p></div><section className="quiz-stage"><div className="quiz-stage-card"><div className="quiz-topic"><span className={`protocol-icon ${protocol.color}`}><Icon name="brain" size={22} /></span><div><span className="section-kicker">Tema atual</span><strong>{protocol.title}</strong></div><span className="quiz-counter">1 pergunta</span></div><h2>{protocol.question}</h2><div className="quiz-page-options">{protocol.options.map((option, index) => <button key={option} className={answer === index ? (correct ? "correct" : "wrong") : ""} onClick={() => onAnswer(index)}><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>{answer === index && <Icon name={correct ? "check" : "emergency"} size={17} />}</button>)}</div>{answered && <div className={`guia-explanation ${correct ? "positive" : ""}`}><div className="guia-avatar"><span>G</span></div><div><span className="section-kicker">A guIA explica</span><p>{correct ? "Muito bem. " : "Vamos revisar. "}{protocol.explanation}</p><small>Explicação baseada no conteúdo validado do protocolo.</small></div></div>}</div></section><section className="quiz-topics"><div className="section-heading"><div><span className="section-kicker">Continue aprendendo</span><h2>Escolha outro tema</h2></div><span className="result-count">{protocols.length} temas</span></div><div className="quiz-topic-grid">{protocols.filter((item) => item.id !== protocol.id).map((item) => <ProtocolCard key={item.id} protocol={item} onSelect={onSelectTopic} />)}</div></section></main>;
+function QuizPage({
+  protocol,
+  isCompleted,
+  onMarkComplete,
+  onSelectTopic,
+  onOpenSources,
+  onBack,
+}: {
+  protocol: Protocol;
+  isCompleted: boolean;
+  onMarkComplete: () => void;
+  onSelectTopic: (protocol: Protocol) => void;
+  onOpenSources: () => void;
+  onBack: () => void;
+}) {
+  const questions = useMemo(() => getQuizQuestions(protocol), [protocol]);
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [showSummary, setShowSummary] = useState(false);
+
+  const total = questions.length;
+  const currentQuestion = questions[step] ?? questions[0];
+  const selectedAnswer = answers[step];
+  const answered = selectedAnswer !== undefined;
+  const isCorrect = answered && selectedAnswer === currentQuestion.answer;
+
+  const answeredCount = Object.keys(answers).length;
+  const correctCount = questions.reduce(
+    (acc, q, index) => (answers[index] === q.answer ? acc + 1 : acc),
+    0,
+  );
+  const allAnswered = answeredCount === total;
+  const progressPercent = showSummary
+    ? 100
+    : Math.round(((step + 1) / total) * 100);
+  const scorePercent = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+  const handleSelectOption = (index: number) => {
+    if (answered) return;
+    setAnswers((prev) => ({ ...prev, [step]: index }));
+  };
+
+  const handleRestart = () => {
+    setAnswers({});
+    setStep(0);
+    setShowSummary(false);
+  };
+
+  const resultTone =
+    scorePercent >= 80 ? "high" : scorePercent >= 60 ? "mid" : "low";
+  const resultMessage =
+    scorePercent === 100
+      ? "Excelente! Você acertou todas as questões deste tema."
+      : scorePercent >= 60
+        ? "Bom trabalho! Vale revisar os pontos errados abaixo para fixar o conteúdo."
+        : "Sem problema — revise as explicações de cada questão e tente novamente.";
+
+  return (
+    <main className="quiz-page">
+      <div className="quiz-page-top">
+        <button className="back-link" type="button" onClick={onBack}>
+          <Icon name="back" size={16} /> Voltar para o guia
+        </button>
+        <span className="section-kicker">Modo de estudo · Quiz</span>
+        <h1>
+          Vamos revisar <span>{protocol.title.toLowerCase()}</span>?
+        </h1>
+        <p>
+          Responda às {total} questões com calma. Cada alternativa traz uma
+          explicação rápida baseada nos{" "}
+          <button
+            type="button"
+            className="source-inline-link"
+            onClick={onOpenSources}
+          >
+            materiais originais
+          </button>
+          .
+        </p>
+      </div>
+
+      <section className="quiz-stage">
+        <div className="quiz-stage-card">
+          <div className="quiz-topic">
+            <span className={`protocol-icon ${protocol.color}`}>
+              <Icon name="brain" size={22} />
+            </span>
+            <div>
+              <span className="section-kicker">Tema atual</span>
+              <strong>{protocol.title}</strong>
+            </div>
+            <span className="quiz-counter">
+              {showSummary
+                ? "Resultado final"
+                : `${step + 1} de ${total}`}
+            </span>
+          </div>
+
+          <div className="quiz-progress-block">
+            <div className="quiz-progress-meta">
+              <span>
+                {showSummary
+                  ? `${correctCount} de ${total} acertos`
+                  : `Questão ${step + 1} de ${total}`}
+              </span>
+              <span>
+                {answeredCount}/{total} respondidas
+              </span>
+            </div>
+            <div className="quiz-progress-bar" aria-hidden="true">
+              <span style={{ width: `${progressPercent}%` }} />
+            </div>
+            <div className="quiz-step-dots" aria-label="Navegação das questões">
+              {questions.map((_, index) => {
+                const userAns = answers[index];
+                const stateClass =
+                  userAns === undefined
+                    ? ""
+                    : userAns === questions[index].answer
+                      ? "correct"
+                      : "wrong";
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`quiz-step-dot ${stateClass} ${
+                      !showSummary && step === index ? "active" : ""
+                    }`}
+                    aria-label={`Ir para questão ${index + 1}`}
+                    aria-current={!showSummary && step === index ? "step" : undefined}
+                    onClick={() => {
+                      setShowSummary(false);
+                      setStep(index);
+                    }}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {showSummary ? (
+            <div className="quiz-result-box">
+              <div className={`quiz-score-ring ${resultTone}`}>
+                <strong>
+                  {correctCount}/{total}
+                </strong>
+                <span>{scorePercent}%</span>
+              </div>
+              <h2>Revisão concluída</h2>
+              <p>{resultMessage}</p>
+
+              <ul className="quiz-review-list">
+                {questions.map((q, index) => {
+                  const ok = answers[index] === q.answer;
+                  return (
+                    <li key={q.question}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSummary(false);
+                          setStep(index);
+                        }}
+                      >
+                        <span className={`quiz-review-badge ${ok ? "ok" : "err"}`}>
+                          {index + 1}
+                        </span>
+                        <span className="quiz-review-text">{q.question}</span>
+                        <Icon name={ok ? "check" : "emergency"} size={16} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="quiz-result-actions">
+                <button
+                  type="button"
+                  className="quiz-nav-btn"
+                  onClick={handleRestart}
+                >
+                  Refazer quiz
+                </button>
+                <button
+                  type="button"
+                  className="quiz-nav-btn primary"
+                  onClick={onMarkComplete}
+                >
+                  <Icon name="check" size={16} />{" "}
+                  {isCompleted ? "Tema concluído" : "Marcar tema como concluído"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h2>{currentQuestion.question}</h2>
+              <div className="quiz-page-options">
+                {currentQuestion.options.map((option, index) => {
+                  const chosen = selectedAnswer === index;
+                  const optionIsCorrect = index === currentQuestion.answer;
+                  const classes = [
+                    answered ? "locked" : "",
+                    chosen ? (isCorrect ? "correct" : "wrong") : "",
+                    answered && !chosen && optionIsCorrect ? "correct-hint" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      className={classes}
+                      disabled={answered}
+                      onClick={() => handleSelectOption(index)}
+                    >
+                      <span className="option-letter">
+                        {String.fromCharCode(65 + index)}
+                      </span>
+                      <span>{option}</span>
+                      {(chosen || (answered && optionIsCorrect)) && (
+                        <Icon
+                          name={optionIsCorrect ? "check" : "emergency"}
+                          size={17}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {answered && (
+                <div className={`guia-explanation ${isCorrect ? "positive" : ""}`}>
+                  <div className="guia-avatar">
+                    <span>G</span>
+                  </div>
+                  <div>
+                    <span className="section-kicker">A guIA explica</span>
+                    <p>
+                      {isCorrect ? "Muito bem. " : "Vamos revisar. "}
+                      {currentQuestion.explanation}
+                    </p>
+                    <small>
+                      Explicação educativa baseada nos manuais de referência.
+                    </small>
+                  </div>
+                </div>
+              )}
+
+              <div className="quiz-nav-row">
+                <button
+                  type="button"
+                  className="quiz-nav-btn"
+                  disabled={step === 0}
+                  onClick={() => setStep((prev) => Math.max(0, prev - 1))}
+                >
+                  <Icon name="back" size={15} /> Anterior
+                </button>
+
+                {!answered && (
+                  <span className="quiz-nav-hint">
+                    Escolha uma alternativa para continuar
+                  </span>
+                )}
+
+                {step < total - 1 ? (
+                  <button
+                    type="button"
+                    className="quiz-nav-btn primary"
+                    disabled={!answered}
+                    onClick={() => setStep((prev) => Math.min(total - 1, prev + 1))}
+                  >
+                    Próxima questão <Icon name="arrow" size={15} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="quiz-nav-btn primary"
+                    disabled={!allAnswered}
+                    onClick={() => setShowSummary(true)}
+                  >
+                    Ver resultado final <Icon name="arrow" size={15} />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="quiz-topics">
+        <div className="section-heading">
+          <div>
+            <span className="section-kicker">Continue aprendendo</span>
+            <h2>Escolha outro tema</h2>
+          </div>
+          <span className="result-count">{protocols.length} temas</span>
+        </div>
+        <div className="quiz-topic-grid">
+          {protocols
+            .filter((item) => item.id !== protocol.id)
+            .map((item) => (
+              <ProtocolCard
+                key={item.id}
+                protocol={item}
+                onSelect={onSelectTopic}
+              />
+            ))}
+        </div>
+      </section>
+    </main>
+  );
 }
 
-function ProgressPage({ completed, contact, onContactChange, onSaveContact, onStudy, onBack, contactError }: { completed: string[]; contact: Contact; onContactChange: (contact: Contact) => void; onSaveContact: () => void; onStudy: (protocol: Protocol) => void; onBack: () => void; contactError: string }) {
+function ProgressPage({
+  currentUser,
+  completed,
+  contact,
+  onContactChange,
+  onSaveContact,
+  onStudy,
+  onBack,
+  onOpenAuth,
+  onLogout,
+  contactError,
+}: {
+  currentUser: AuthUser | null;
+  completed: string[];
+  contact: Contact;
+  onContactChange: (contact: Contact) => void;
+  onSaveContact: () => void;
+  onStudy: (protocol: Protocol) => void;
+  onBack: () => void;
+  onOpenAuth: (mode: AuthMode) => void;
+  onLogout: () => void;
+  contactError: string;
+}) {
   const progress = Math.round((completed.length / protocols.length) * 100);
   const remaining = protocols.length - completed.length;
-  return <main className="progress-page"><div className="progress-page-top"><button className="back-link" onClick={onBack}><Icon name="back" size={16} /> Voltar para o guia</button><span className="section-kicker">Área de aprendizagem</span><h1>Seu progresso</h1><p>Acompanhe o que você já revisou e escolha o próximo tema para estudar.</p></div><div className="progress-summary"><div className="summary-card summary-main"><span className="summary-icon"><Icon name="chart" size={21} /></span><div><small>Progresso geral</small><strong>{progress}%</strong><p>{completed.length} de {protocols.length} temas concluídos</p></div><div className="summary-progress"><span style={{ width: `${progress}%` }} /></div></div><div className="summary-card"><span className="summary-icon green"><Icon name="check" size={21} /></span><div><small>Concluídos</small><strong>{completed.length}</strong><p>temas revisados</p></div></div><div className="summary-card"><span className="summary-icon gold"><Icon name="book" size={21} /></span><div><small>Próximo passo</small><strong>{remaining}</strong><p>temas para estudar</p></div></div></div><div className="progress-columns"><section className="study-list-card"><div className="area-heading"><div><h2>Trilha de primeiros socorros</h2><p>Revise os temas no seu ritmo.</p></div><span className="result-count">{completed.length}/{protocols.length}</span></div><div className="study-list">{protocols.map((protocol) => { const done = completed.includes(protocol.id); return <div className="study-list-row" key={protocol.id}><span className={`study-status ${done ? "done" : ""}`}><Icon name={done ? "check" : "book"} size={15} /></span><div><strong>{protocol.title}</strong><small>{done ? "Tema concluído" : protocol.category}</small></div><button onClick={() => onStudy(protocol)}>{done ? "Revisar" : "Estudar"} <Icon name="arrow" size={14} /></button></div>; })}</div></section><aside className="contact-card"><span className="contact-icon"><Icon name="user" size={22} /></span><span className="section-kicker">Contato de confiança</span><h2>Tenha alguém por perto.</h2><p>Salve um contato para abrir uma ligação rapidamente. O GuIA Vital nunca liga automaticamente.</p><label>Nome<input value={contact.name} maxLength={100} onChange={(event) => onContactChange({ ...contact, name: event.target.value.slice(0, 100) })} placeholder="Ex.: Maria da Silva" /><small className="field-counter">{contact.name.length}/100 caracteres</small></label><label>Telefone<input className={contactError ? "input-error" : ""} value={contact.phone} maxLength={15} onChange={(event) => onContactChange({ ...contact, phone: formatBrazilPhone(event.target.value) })} placeholder="(11) 99999-9999" inputMode="tel" autoComplete="tel" /></label>{contactError && <small className="field-error">{contactError}</small>}<button className="save-contact" onClick={onSaveContact}><Icon name="save" size={16} /> Salvar contato</button>{phoneDigits(contact.phone).length === 11 && <a className="call-contact" href={`tel:+55${phoneDigits(contact.phone)}`}><Icon name="phone" size={16} /> Ligar para {contact.name || "o contato"}</a>}<small className="privacy-note"><Icon name="check" size={13} /> Salvo somente neste dispositivo</small></aside></div><div className="progress-note"><Icon name="emergency" size={19} /><p><strong>Aprender é prevenção.</strong> Este progresso é educativo e não representa certificação em primeiros socorros. Em uma emergência, acione o serviço oficial.</p></div></main>;
+  return (
+    <main className="progress-page">
+      <div className="progress-page-top">
+        <button className="back-link" onClick={onBack}>
+          <Icon name="back" size={16} /> Voltar para o guia
+        </button>
+        <span className="section-kicker">Área de aprendizagem</span>
+        <h1>Seu progresso</h1>
+        <p>Acompanhe o que você já revisou e escolha o próximo tema para estudar.</p>
+      </div>
+
+      {currentUser ? (
+        <div className="account-banner">
+          <div className="account-banner-info">
+            <span className="account-banner-avatar">
+              {currentUser.name.trim().charAt(0).toUpperCase()}
+            </span>
+            <div>
+              <strong>{currentUser.name}</strong>
+              <small>{currentUser.email} · Progresso salvo nesta conta</small>
+            </div>
+          </div>
+          <div className="account-banner-actions">
+            <button type="button" className="account-btn-quiet" onClick={onLogout}>
+              Sair da conta
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="account-banner guest">
+          <div className="account-banner-info">
+            <span className="account-banner-avatar">
+              <Icon name="user" size={19} />
+            </span>
+            <div>
+              <strong>Salve seu progresso em uma conta</strong>
+              <small>
+                Crie sua conta com e-mail e contato de confiança para manter sua trilha
+                separada por usuário.
+              </small>
+            </div>
+          </div>
+          <div className="account-banner-actions">
+            <button
+              type="button"
+              className="account-btn-quiet"
+              onClick={() => onOpenAuth("login")}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              className="account-btn-primary"
+              onClick={() => onOpenAuth("register")}
+            >
+              Criar conta
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="progress-summary">
+        <div className="summary-card summary-main">
+          <span className="summary-icon">
+            <Icon name="chart" size={21} />
+          </span>
+          <div>
+            <small>Progresso geral</small>
+            <strong>{progress}%</strong>
+            <p>{completed.length} de {protocols.length} temas concluídos</p>
+          </div>
+          <div className="summary-progress">
+            <span style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+        <div className="summary-card">
+          <span className="summary-icon green">
+            <Icon name="check" size={21} />
+          </span>
+          <div>
+            <small>Concluídos</small>
+            <strong>{completed.length}</strong>
+            <p>temas revisados</p>
+          </div>
+        </div>
+        <div className="summary-card">
+          <span className="summary-icon gold">
+            <Icon name="book" size={21} />
+          </span>
+          <div>
+            <small>Próximo passo</small>
+            <strong>{remaining}</strong>
+            <p>temas para estudar</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="progress-columns">
+        <section className="study-list-card">
+          <div className="area-heading">
+            <div>
+              <h2>Trilha de primeiros socorros</h2>
+              <p>Revise os temas no seu ritmo.</p>
+            </div>
+            <span className="result-count">{completed.length}/{protocols.length}</span>
+          </div>
+          <div className="study-list">
+            {protocols.map((protocol) => {
+              const done = completed.includes(protocol.id);
+              return (
+                <div className="study-list-row" key={protocol.id}>
+                  <span className={`study-status ${done ? "done" : ""}`}>
+                    <Icon name={done ? "check" : "book"} size={15} />
+                  </span>
+                  <div>
+                    <strong>{protocol.title}</strong>
+                    <small>{done ? "Tema concluído" : protocol.category}</small>
+                  </div>
+                  <button onClick={() => onStudy(protocol)}>
+                    {done ? "Revisar" : "Estudar"} <Icon name="arrow" size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className="contact-card">
+          <span className="contact-icon">
+            <Icon name="user" size={22} />
+          </span>
+          <span className="section-kicker">Contato de confiança</span>
+          <h2>Tenha alguém por perto.</h2>
+          <p>
+            Salve um contato para abrir uma ligação rapidamente. O GuIA Vital nunca liga
+            automaticamente.
+          </p>
+          <label>
+            Nome
+            <input
+              value={contact.name}
+              maxLength={NAME_MAX_LENGTH}
+              onChange={(event) =>
+                onContactChange({
+                  ...contact,
+                  name: event.target.value.slice(0, NAME_MAX_LENGTH),
+                })
+              }
+              placeholder="Ex.: Maria da Silva"
+            />
+            <small className="field-counter">
+              {contact.name.length}/{NAME_MAX_LENGTH} caracteres
+            </small>
+          </label>
+          <label>
+            Telefone
+            <input
+              className={contactError ? "input-error" : ""}
+              value={contact.phone}
+              maxLength={15}
+              onChange={(event) =>
+                onContactChange({
+                  ...contact,
+                  phone: formatBrazilPhone(event.target.value),
+                })
+              }
+              placeholder="(11) 99999-9999"
+              inputMode="tel"
+              autoComplete="tel"
+            />
+          </label>
+          {contactError && <small className="field-error">{contactError}</small>}
+          <button className="save-contact" onClick={onSaveContact}>
+            <Icon name="save" size={16} /> Salvar contato
+          </button>
+          {phoneDigits(contact.phone).length === 11 && (
+            <a className="call-contact" href={`tel:+55${phoneDigits(contact.phone)}`}>
+              <Icon name="phone" size={16} /> Ligar para {contact.name || "o contato"}
+            </a>
+          )}
+          <small className="privacy-note">
+            <Icon name="check" size={13} />{" "}
+            {currentUser
+              ? "Salvo na sua conta neste dispositivo"
+              : "Salvo somente neste dispositivo"}
+          </small>
+        </aside>
+      </div>
+
+      <div className="progress-note">
+        <Icon name="emergency" size={19} />
+        <p>
+          <strong>Aprender é prevenção.</strong> Este progresso é educativo e não
+          representa certificação em primeiros socorros. Em uma emergência, acione o
+          serviço oficial.
+        </p>
+      </div>
+    </main>
+  );
 }
 
 function App() {
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getCurrentUser());
   const [view, setView] = useState<View>("home");
-  const [mode, setMode] = useState<Mode>("emergency");
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [selected, setSelected] = useState<Protocol>(protocols[0]);
   const [chatOpen, setChatOpen] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<PendingPrompt | null>(null);
-  const [completed, setCompleted] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("guiavital-progress") || "[]"); } catch { return []; } });
-  const [contact, setContact] = useState<Contact>(() => { try { return JSON.parse(localStorage.getItem("guiavital-contact") || '{"name":"","phone":""}'); } catch { return { name: "", phone: "" }; } });
-  const [contactSaved, setContactSaved] = useState(false);
+  const [completed, setCompleted] = useState<string[]>(() => {
+    const user = getCurrentUser();
+    return user ? user.completed : loadGuestProgress();
+  });
+  const [contact, setContact] = useState<Contact>(() => {
+    const user = getCurrentUser();
+    return user ? user.contact : loadGuestContact();
+  });
+  const [toastMessage, setToastMessage] = useState("");
   const [contactError, setContactError] = useState("");
-  const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  useEffect(() => { localStorage.setItem("guiavital-progress", JSON.stringify(completed)); }, [completed]);
-  useEffect(() => { setQuizAnswer(null); }, [selected.id, view]);
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMessage(""), 2800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    syncActiveChatContact(contact);
+  }, [currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const progress = Math.round((completed.length / protocols.length) * 100);
-  const goHome = () => { setView("home"); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const selectMode = (next: Mode) => { setView("home"); setMode(next); setTimeout(() => document.getElementById("workspace")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); };
-  const openProgress = () => { setView("progress"); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const openQuiz = (protocol = selected) => { setSelected(protocol); setQuizAnswer(null); setView("quiz"); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const openChatWithPrompt = (text: string) => { setChatOpen(true); setPendingPrompt({ id: Date.now(), text }); };
-  const handlePromptConsumed = useCallback(() => { setPendingPrompt(null); }, []);
-  const markComplete = () => { if (!completed.includes(selected.id)) setCompleted([...completed, selected.id]); };
-  const saveContact = () => { const digits = phoneDigits(contact.phone); if (contact.name.trim().length === 0) { setContactError("Informe o nome da pessoa de confiança."); return; } if (digits.length !== 11) { setContactError("Informe um celular brasileiro completo: (11) 99999-9999."); return; } localStorage.setItem("guiavital-contact", JSON.stringify(contact)); window.dispatchEvent(new Event("guiavital-contact-updated")); setContactError(""); setContactSaved(true); setTimeout(() => setContactSaved(false), 2400); };
-  const goToQuiz = (protocol: Protocol) => { setSelected(protocol); setMode("study"); openQuiz(protocol); };
+  const goHome = () => {
+    setView("home");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const goToWorkspace = () => {
+    setView("home");
+    setTimeout(
+      () =>
+        document
+          .getElementById("workspace")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      0,
+    );
+  };
+  const openProgress = () => {
+    setView("progress");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openSources = () => {
+    setView("sources");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openAuth = (nextMode: AuthMode) => {
+    setAuthMode(nextMode);
+    setView("auth");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openQuiz = (protocol = selected) => {
+    setSelected(protocol);
+    setView("quiz");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openChatWithPrompt = (text: string) => {
+    setChatOpen(true);
+    setPendingPrompt({ id: Date.now(), text });
+  };
+  const handlePromptConsumed = useCallback(() => {
+    setPendingPrompt(null);
+  }, []);
 
-  const homeContent = <main><section className="hero"><div className="hero-inner"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot" /> Conteúdo educativo revisado</div><h1>Clareza para agir<br /><span>quando importa.</span></h1><p>Um guia inteligente de primeiros socorros para aprender com calma e encontrar orientações objetivas quando você mais precisa.</p><div className="hero-actions"><button className="cta cta-coral" onClick={() => selectMode("emergency")}><Icon name="emergency" size={20} /> Acessar emergência <Icon name="arrow" size={18} /></button><button className="cta cta-quiet" onClick={() => selectMode("study")}><Icon name="book" size={19} /> Quero estudar</button></div><div className="trust-row"><span><Icon name="check" size={16} /> Protocolos organizados</span><span><Icon name="check" size={16} /> Linguagem simples</span><span><Icon name="check" size={16} /> Sem diagnóstico</span></div></div><div className="hero-panel"><div className="hero-panel-top"><span className="status-badge"><span /> guIA ativa</span><span className="panel-label">modo guiado</span></div><div className="hero-orbit"><div className="orbit-ring ring-one" /><div className="orbit-ring ring-two" /><div className="hero-heart"><Icon name="headset" size={35} /><span>guIA</span></div><span className="float-chip chip-one"><Icon name="volume" size={15} /> voz</span><span className="float-chip chip-two"><Icon name="check" size={15} /> seguro</span></div><div className="hero-panel-bottom"><span>Seu próximo passo</span><strong>Escolha uma situação para começar</strong></div></div></div></section><section className="quick-strip" id="como-funciona"><div className="quick-inner"><div className="quick-intro"><span className="mini-mark"><Icon name="brain" size={18} /></span><div><strong>Como o GuIA Vital ajuda</strong><small>Informação certa, no momento certo.</small></div></div><div className="quick-item"><span className="number">01</span><div><strong>Escolha o modo</strong><small>Emergência ou estudo</small></div></div><div className="quick-item"><span className="number">02</span><div><strong>Leia ou ouça</strong><small>Passos curtos e claros</small></div></div><div className="quick-item"><span className="number">03</span><div><strong>Aprenda sempre</strong><small>Treine antes de precisar</small></div></div></div></section><section className="workspace-section" id="workspace"><div className="section-heading"><div><span className="section-kicker">Central de orientação</span><h2>Por onde você quer começar?</h2></div><div className="mode-tabs"><button className={mode === "emergency" ? "active" : ""} onClick={() => setMode("emergency")}><Icon name="emergency" size={16} /> Emergência</button><button className={mode === "study" ? "active" : ""} onClick={() => setMode("study")}><Icon name="book" size={16} /> Estudar</button></div></div><div className="workspace-grid"><div className="protocols-area"><div className="area-heading"><div><h3>{mode === "emergency" ? "Selecione uma situação" : "Treine um tema"}</h3><p>{mode === "emergency" ? "Orientações iniciais organizadas para uma leitura rápida." : "Aprenda no seu ritmo e abra o quiz quando estiver pronto."}</p></div><span className="result-count">{protocols.length} temas</span></div><div className="protocol-grid" id="protocolos">{protocols.map((protocol) => <ProtocolCard protocol={protocol} onSelect={setSelected} key={protocol.id} />)}</div><div className="selected-protocol"><div className="selected-top"><div><span className="selected-label">{mode === "emergency" ? "Protocolo selecionado" : "Tema de estudo"}</span><h3>{selected.title}</h3><p>{selected.summary}</p></div><span className={`level-badge ${selected.color}`}><span /> {selected.level}</span></div><div className="steps-list">{selected.steps.map((step, index) => <div className="step-row" key={step}><span>{String(index + 1).padStart(2, "0")}</span><p>{step}</p></div>)}</div><div className="avoid-callout"><Icon name="emergency" size={19} /><div><strong>Evite</strong><p>{selected.avoid}</p></div></div><VoiceControls protocol={selected} />{mode === "study" && <div className="study-quiz-cta"><div><span className="section-kicker">Pronto para revisar?</span><strong>Responda uma pergunta sobre {selected.title.toLowerCase()}.</strong></div><button onClick={() => openQuiz(selected)}>Abrir quiz <Icon name="arrow" size={15} /></button></div>}<div className="study-actions">{mode === "study" && <button className="complete-button" onClick={markComplete}><Icon name="check" size={16} /> {completed.includes(selected.id) ? "Tema concluído" : "Marcar como concluído"}</button>}<div className="source-line"><Icon name="check" size={14} /> {selected.source} · {selected.reviewedAt}</div></div></div></div><aside className="side-column"><div className="samu-card"><div className="samu-top"><span className="samu-icon"><Icon name="headset" size={20} /></span><span className="urgent-label">Em uma emergência real</span></div><h3>Fale com quem pode ajudar.</h3><p>O GuIA Vital orienta, mas não substitui uma equipe de emergência.</p><a className="samu-button" href="tel:192"><span>Ligar para o SAMU</span><strong>192 <Icon name="arrow" size={17} /></strong></a><small>Você confirmará a chamada no telefone.</small></div><div className="guia-launch-card"><div className="guia-launch-top"><div><span className="section-kicker">Assistente guIA</span><h3>Converse em tela ampla</h3></div><div className="guia-launch-avatar">G</div></div><p className="guia-launch-desc">Abra o chat flutuante (ou expanda para tela cheia) para consultar orientações com fontes recolhíveis dos manuais SAMU 192 e MEC/UNIFAP.</p><div className="guia-launch-chips">{SIDEBAR_QUICK_PROMPTS.map((item) => <button type="button" key={item} onClick={() => openChatWithPrompt(item)}>{item}</button>)}</div><button type="button" className="guia-launch-btn" onClick={() => setChatOpen(true)}><Icon name="headset" size={17} /> {chatOpen ? "Voltar ao chat" : "Abrir chat da guIA"} <Icon name="arrow" size={16} /></button><small className="guia-launch-note"><Icon name="check" size={13} /> Fontes consultadas verificáveis em cada resposta</small></div><div className="progress-card"><div className="progress-head"><div><span className="section-kicker">Seu progresso</span><strong>{progress}% concluído</strong></div><span>{completed.length}/{protocols.length}</span></div><div className="progress-track"><span style={{ width: `${progress}%` }} /></div><p>Marque cada tema após revisar o conteúdo.</p><div className="progress-card-actions"><button className="complete-button" onClick={openProgress}><Icon name="chart" size={16} /> Ver minha página</button><button className="text-button" onClick={() => selectMode("study")}>Estudar agora <Icon name="arrow" size={14} /></button></div></div></aside></div></section><section className="study-banner"><div className="study-banner-copy"><span className="section-kicker">Aprendizado que fica</span><h2>Treine agora para se sentir mais preparado depois.</h2><p>Conhecimento não substitui o socorro profissional, mas pode ajudar você a manter a calma e tomar as primeiras atitudes com mais segurança.</p><button className="cta cta-dark" onClick={() => selectMode("study")}>Conhecer o modo estudo <Icon name="arrow" size={18} /></button></div><div className="study-stat"><div className="stat-ring"><strong>{completed.length}</strong><span>de {protocols.length}</span></div><p>temas revisados<br /><strong>por você</strong></p></div></section><section className="safety-section" id="seguranca"><div className="safety-icon"><Icon name="emergency" size={25} /></div><div><span className="section-kicker">Importante</span><h2>O GuIA Vital é educativo.</h2><p>Ele não faz diagnóstico, não prescreve medicamentos e não substitui o SAMU, o Corpo de Bombeiros ou profissionais de saúde. Em uma emergência, acione o serviço oficial.</p></div><a href="#workspace">Ver protocolos <Icon name="arrow" size={16} /></a></section></main>;
+  const markComplete = (targetId?: string) => {
+    const id = targetId ?? selected.id;
+    if (completed.includes(id)) return;
+    const next = [...completed, id];
+    setCompleted(next);
+    if (currentUser) {
+      const updated = updateUserProgress(currentUser.id, next);
+      if (updated) setCurrentUser(updated);
+      showToast("Tema salvo na sua conta!");
+    } else {
+      localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(next));
+      showToast("Tema marcado como concluído!");
+    }
+  };
 
-  return <div className="app-shell" id="top"><header className="site-header"><div className="header-inner"><Brand /><nav className="main-nav" aria-label="Navegação principal"><a href="#como-funciona" onClick={goHome}>Como funciona</a><a href="#protocolos" onClick={goHome}>Protocolos</a><button onClick={() => openQuiz()}>Quiz</button><button onClick={openProgress}>Meu progresso</button></nav><button className="header-progress" onClick={openProgress}><Icon name="chart" size={15} /> Progresso</button><button className="header-help" onClick={() => selectMode("emergency")}><span className="pulse" /> Preciso de ajuda</button></div></header>{view === "progress" ? <ProgressPage completed={completed} contact={contact} onContactChange={(value) => { setContact(value); setContactError(""); setContactSaved(false); }} onSaveContact={saveContact} onStudy={goToQuiz} onBack={goHome} contactError={contactError} /> : view === "quiz" ? <QuizPage protocol={selected} answer={quizAnswer} onAnswer={setQuizAnswer} onSelectTopic={openQuiz} onBack={goHome} /> : homeContent}<footer className="site-footer"><div><Brand /><p>Clareza para agir quando importa.</p></div><div className="footer-links"><span>GuIA Vital · versão inicial</span><span>Conteúdo demonstrativo para fins educacionais</span></div></footer><GuiaChat open={chatOpen} onOpenChange={setChatOpen} protocolId={selected.id} pendingPrompt={pendingPrompt} onPromptConsumed={handlePromptConsumed} />{contactSaved && <div className="toast"><Icon name="check" size={16} /> Contato salvo neste dispositivo</div>}</div>;
+  const saveContact = () => {
+    const cleanedName = contact.name.trim();
+    const digits = phoneDigits(contact.phone);
+    const nameErr = validatePersonName(cleanedName, "o nome da pessoa de confiança");
+    if (nameErr) {
+      setContactError(nameErr);
+      return;
+    }
+    if (digits.length !== 11) {
+      setContactError("Informe um celular brasileiro completo: (11) 99999-9999.");
+      return;
+    }
+    const cleanedContact: Contact = {
+      name: cleanedName,
+      phone: formatBrazilPhone(contact.phone),
+    };
+    setContact(cleanedContact);
+    if (currentUser) {
+      const updated = updateUserContact(currentUser.id, cleanedContact);
+      if (updated) setCurrentUser(updated);
+    } else {
+      saveGuestContact(cleanedContact);
+    }
+    syncActiveChatContact(cleanedContact);
+    setContactError("");
+    showToast(
+      currentUser
+        ? "Contato salvo na sua conta"
+        : "Contato salvo neste dispositivo",
+    );
+  };
+
+  const handleAuthSuccess = (user: AuthUser, action: AuthMode) => {
+    setCurrentUser(user);
+    setCompleted(user.completed);
+    setContact(user.contact);
+    setContactError("");
+    syncActiveChatContact(user.contact);
+    const firstName = user.name.trim().split(/\s+/)[0];
+    showToast(
+      action === "register"
+        ? `Conta criada! Bem-vindo(a), ${firstName}.`
+        : `Bem-vindo(a) de volta, ${firstName}!`,
+    );
+    setView("progress");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    const guestContact = loadGuestContact();
+    setCurrentUser(null);
+    setCompleted(loadGuestProgress());
+    setContact(guestContact);
+    setContactError("");
+    syncActiveChatContact(guestContact);
+    showToast("Você saiu da sua conta.");
+    setView("home");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goToQuiz = (protocol: Protocol) => {
+    setSelected(protocol);
+    openQuiz(protocol);
+  };
+
+  const homeContent = (
+    <main>
+      <section className="hero">
+        <div className="hero-inner hero-inner-carousel">
+          <div className="hero-copy">
+            <h1>
+              Clareza para agir
+              <br />
+              <span>quando importa.</span>
+            </h1>
+            <p>
+              Um guia inteligente de primeiros socorros para aprender com calma e
+              encontrar orientações objetivas quando você mais precisa.
+            </p>
+            <div className="hero-actions">
+              <button className="cta cta-coral" onClick={goToWorkspace}>
+                <Icon name="emergency" size={20} /> Acessar emergência{" "}
+                <Icon name="arrow" size={18} />
+              </button>
+              <button className="cta cta-quiet" onClick={goToWorkspace}>
+                <Icon name="book" size={19} /> Quero estudar
+              </button>
+            </div>
+            <div className="trust-row">
+              <span>
+                <Icon name="check" size={16} /> Protocolos organizados
+              </span>
+              <span>
+                <Icon name="check" size={16} /> Linguagem simples
+              </span>
+              <span>
+                <Icon name="check" size={16} /> Sem diagnóstico
+              </span>
+            </div>
+          </div>
+
+          <HeroCarousel />
+        </div>
+      </section>
+
+      <section className="workspace-section" id="workspace">
+        <div className="workspace-grid">
+          <div className="protocols-area">
+            <div className="area-heading">
+              <div>
+                <h3>Treine um tema</h3>
+                <p>Aprenda no seu ritmo e abra o quiz quando estiver pronto.</p>
+              </div>
+              <span className="result-count">{protocols.length} temas</span>
+            </div>
+            <div className="protocol-grid" id="protocolos">
+              {protocols.map((protocol) => (
+                <ProtocolCard
+                  protocol={protocol}
+                  onSelect={setSelected}
+                  key={protocol.id}
+                />
+              ))}
+            </div>
+            <div className="selected-protocol">
+              <div className="selected-top">
+                <div>
+                  <span className="selected-label">Tema de estudo</span>
+                  <h3>{selected.title}</h3>
+                  <p>{selected.summary}</p>
+                </div>
+                <span className={`level-badge ${selected.color}`}>
+                  <span /> {selected.level}
+                </span>
+              </div>
+              <div className="steps-list">
+                {selected.steps.map((step, index) => (
+                  <div className="step-row" key={step}>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <p>{step}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="avoid-callout">
+                <Icon name="emergency" size={19} />
+                <div>
+                  <strong>Evite</strong>
+                  <p>{selected.avoid}</p>
+                </div>
+              </div>
+              <VoiceControls protocol={selected} />
+              <div className="study-quiz-cta">
+                <div>
+                  <span className="section-kicker">Pronto para revisar?</span>
+                  <strong>
+                    Responda 5 questões sobre {selected.title.toLowerCase()}.
+                  </strong>
+                </div>
+                <button onClick={() => openQuiz(selected)}>
+                  Abrir quiz <Icon name="arrow" size={15} />
+                </button>
+              </div>
+              <div className="study-actions">
+                <button
+                  className="complete-button"
+                  onClick={() => markComplete()}
+                >
+                  <Icon name="check" size={16} />{" "}
+                  {completed.includes(selected.id)
+                    ? "Tema concluído"
+                    : "Marcar como concluído"}
+                </button>
+                <div className="source-line">
+                  <Icon name="check" size={14} /> {selected.source} · {selected.reviewedAt} ·{" "}
+                  <button
+                    type="button"
+                    className="source-inline-link"
+                    onClick={openSources}
+                  >
+                    Ver materiais originais
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside className="side-column">
+            <div className="samu-card">
+              <div className="samu-top">
+                <span className="samu-icon">
+                  <Icon name="headset" size={20} />
+                </span>
+                <span className="urgent-label">Em uma emergência real</span>
+              </div>
+              <h3>Fale com quem pode ajudar.</h3>
+              <p>O GuIA Vital orienta, mas não substitui uma equipe de emergência.</p>
+              <a className="samu-button" href="tel:192">
+                <span>Ligar para o SAMU</span>
+                <strong>
+                  192 <Icon name="arrow" size={17} />
+                </strong>
+              </a>
+              <small>Você confirmará a chamada no telefone.</small>
+            </div>
+            <div className="guia-launch-card">
+              <div className="guia-launch-top">
+                <div>
+                  <span className="section-kicker">Assistente guIA</span>
+                  <h3>Converse em tela ampla</h3>
+                </div>
+                <div className="guia-launch-avatar">G</div>
+              </div>
+              <p className="guia-launch-desc">
+                Abra o chat flutuante (ou expanda para tela cheia) para consultar
+                orientações com fontes recolhíveis dos manuais SAMU 192 e MEC/UNIFAP.
+              </p>
+              <div className="guia-launch-chips">
+                {SIDEBAR_QUICK_PROMPTS.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    onClick={() => openChatWithPrompt(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="guia-launch-btn"
+                onClick={() => setChatOpen(true)}
+              >
+                <Icon name="headset" size={17} />{" "}
+                {chatOpen ? "Voltar ao chat" : "Abrir chat da guIA"}{" "}
+                <Icon name="arrow" size={16} />
+              </button>
+              <small className="guia-launch-note">
+                <Icon name="check" size={13} /> Fontes consultadas verificáveis em cada
+                resposta
+              </small>
+            </div>
+            <div className="progress-card">
+              <div className="progress-head">
+                <div>
+                  <span className="section-kicker">Seu progresso</span>
+                  <strong>{progress}% concluído</strong>
+                </div>
+                <span>
+                  {completed.length}/{protocols.length}
+                </span>
+              </div>
+              <div className="progress-track">
+                <span style={{ width: `${progress}%` }} />
+              </div>
+              <p>
+                {currentUser
+                  ? `Salvo na conta de ${currentUser.name.trim().split(/\s+/)[0]}.`
+                  : "Marque cada tema ou crie uma conta para salvar separado."}
+              </p>
+              <div className="progress-card-actions">
+                <button className="complete-button" onClick={openProgress}>
+                  <Icon name="chart" size={16} /> Ver minha página
+                </button>
+                <button className="text-button" onClick={goToWorkspace}>
+                  Estudar agora <Icon name="arrow" size={14} />
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section className="study-banner">
+        <div className="study-banner-copy">
+          <span className="section-kicker">Aprendizado que fica</span>
+          <h2>Treine agora para se sentir mais preparado depois.</h2>
+          <p>
+            Conhecimento não substitui o socorro profissional, mas pode ajudar você a
+            manter a calma e tomar as primeiras atitudes com mais segurança.
+          </p>
+          <button className="cta cta-dark" onClick={goToWorkspace}>
+            Conhecer o modo estudo <Icon name="arrow" size={18} />
+          </button>
+        </div>
+        <div className="study-stat">
+          <div className="stat-ring">
+            <strong>{completed.length}</strong>
+            <span>de {protocols.length}</span>
+          </div>
+          <p>
+            temas revisados
+            <br />
+            <strong>por você</strong>
+          </p>
+        </div>
+      </section>
+      <section className="safety-section" id="seguranca">
+        <div className="safety-icon">
+          <Icon name="emergency" size={25} />
+        </div>
+        <div>
+          <span className="section-kicker">Importante</span>
+          <h2>O GuIA Vital é educativo.</h2>
+          <p>
+            Ele não faz diagnóstico, não prescreve medicamentos e não substitui o SAMU, o
+            Corpo de Bombeiros ou profissionais de saúde. Em uma emergência, acione o
+            serviço oficial.
+          </p>
+        </div>
+        <a href="#workspace">
+          Ver protocolos <Icon name="arrow" size={16} />
+        </a>
+      </section>
+    </main>
+  );
+
+  return (
+    <div className="app-shell" id="top">
+      <header className="site-header">
+        <div className="header-inner">
+          <Brand onClick={goHome} />
+          <nav className="main-nav" aria-label="Navegação principal">
+            <a href="#como-funciona" onClick={goHome}>
+              Como funciona
+            </a>
+            <a href="#protocolos" onClick={goHome}>
+              Protocolos
+            </a>
+            <button type="button" onClick={() => openQuiz()}>
+              Quiz
+            </button>
+            <button type="button" onClick={openSources}>
+              Fontes
+            </button>
+            <button type="button" onClick={openProgress}>
+              Meu progresso
+            </button>
+          </nav>
+          <div className="header-actions">
+            <button className="header-progress" onClick={openProgress}>
+              <Icon name="chart" size={15} /> Progresso
+            </button>
+            {currentUser ? (
+              <button
+                type="button"
+                className="header-account"
+                onClick={openProgress}
+                title={`Conta conectada: ${currentUser.email}`}
+                aria-label={`Abrir progresso da conta de ${currentUser.name}`}
+              >
+                <span className="header-account-avatar">
+                  {currentUser.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="header-account-name">
+                  {currentUser.name.trim().split(/\s+/)[0]}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="header-auth-btn"
+                onClick={() => openAuth("login")}
+              >
+                <Icon name="user" size={15} /> Entrar
+              </button>
+            )}
+            <button className="header-help" onClick={goToWorkspace}>
+              <span className="pulse" /> Preciso de ajuda
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {view === "auth" ? (
+        <AuthPage
+          mode={authMode}
+          onModeChange={setAuthMode}
+          onAuthSuccess={handleAuthSuccess}
+          onBack={goHome}
+        />
+      ) : view === "sources" ? (
+        <SourcesPage
+          onBack={goHome}
+          onOpenQuiz={() => openQuiz()}
+          onOpenChat={() => setChatOpen(true)}
+        />
+      ) : view === "progress" ? (
+        <ProgressPage
+          currentUser={currentUser}
+          completed={completed}
+          contact={contact}
+          onContactChange={(value) => {
+            setContact(value);
+            setContactError("");
+          }}
+          onSaveContact={saveContact}
+          onStudy={goToQuiz}
+          onBack={goHome}
+          onOpenAuth={openAuth}
+          onLogout={handleLogout}
+          contactError={contactError}
+        />
+      ) : view === "quiz" ? (
+        <QuizPage
+          key={selected.id}
+          protocol={selected}
+          isCompleted={completed.includes(selected.id)}
+          onMarkComplete={() => markComplete(selected.id)}
+          onSelectTopic={openQuiz}
+          onOpenSources={openSources}
+          onBack={goHome}
+        />
+      ) : (
+        homeContent
+      )}
+
+      <footer className="site-footer">
+        <div>
+          <Brand onClick={goHome} />
+          <p>Clareza para agir quando importa.</p>
+        </div>
+        <div className="footer-links">
+          <button
+            type="button"
+            className="footer-link-btn"
+            onClick={openSources}
+          >
+            Fontes e materiais originais
+          </button>
+          <span>Conteúdo demonstrativo para fins educacionais</span>
+        </div>
+      </footer>
+
+      <GuiaChat
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        protocolId={selected.id}
+        pendingPrompt={pendingPrompt}
+        onPromptConsumed={handlePromptConsumed}
+      />
+
+      {toastMessage && (
+        <div className="toast" role="status">
+          <Icon name="check" size={16} /> {toastMessage}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default App;

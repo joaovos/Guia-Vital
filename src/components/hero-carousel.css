@@ -1,0 +1,238 @@
+/* Hero em 2 colunas: texto à esquerda + carrossel preso na coluna da direita */
+.hero-inner.hero-inner-carousel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.hero-carousel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  scroll-margin-top: 96px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(20, 65, 72, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  outline: none;
+}
+
+.hero-carousel:focus-visible {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(18, 110, 130, 0.14), 0 20px 50px rgba(20, 65, 72, 0.08);
+}
+
+.hero-carousel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-carousel-mark {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 13px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  display: grid;
+  place-items: center;
+}
+
+.hero-carousel-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.hero-carousel-heading strong {
+  display: block;
+  font: 800 15px/1.25 Manrope, sans-serif;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+
+.hero-carousel-heading small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #667d7f;
+}
+
+.hero-carousel-count {
+  font: 800 11px Manrope, sans-serif;
+  color: var(--teal-dark);
+  background: #eef5f4;
+  border-radius: 999px;
+  padding: 4px 10px;
+  flex-shrink: 0;
+}
+
+.hero-carousel-viewport {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  border-radius: 18px;
+}
+
+.hero-carousel-track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-carousel-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.hero-slide-card {
+  background: linear-gradient(155deg, #f5faf9 0%, #ecf5f3 100%);
+  border: 1px solid #d9eae6;
+  border-radius: 18px;
+  padding: 24px 22px;
+  min-height: 158px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hero-slide-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.hero-slide-number {
+  font: 800 34px/1 Manrope, sans-serif;
+  letter-spacing: -1.5px;
+  color: var(--teal);
+}
+
+.hero-slide-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+}
+
+.hero-slide-icon.teal {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.hero-slide-icon.coral {
+  background: var(--coral-soft);
+  color: var(--coral-dark);
+}
+
+.hero-slide-icon.gold {
+  background: var(--gold-soft);
+  color: #9e6b16;
+}
+
+.hero-slide-card strong {
+  display: block;
+  font: 800 20px/1.2 Manrope, sans-serif;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+
+.hero-slide-card p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #567072;
+  line-height: 1.45;
+}
+
+.hero-carousel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero-carousel-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hero-carousel-dot {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  background: #cfe0dc;
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.hero-carousel-dot.active {
+  width: 26px;
+  background: var(--teal);
+}
+
+.hero-carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-carousel-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d5e5e2;
+  background: #f8fbfa;
+  color: var(--teal-dark);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.hero-carousel-btn:hover {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+}
+
+.flip-icon {
+  display: grid;
+  place-items: center;
+  transform: rotate(180deg);
+}
+
+@media (max-width: 900px) {
+  .hero-inner.hero-inner-carousel {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .hero-carousel {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-carousel-track,
+  .hero-carousel-dot {
+    transition: none;
+  }
+}

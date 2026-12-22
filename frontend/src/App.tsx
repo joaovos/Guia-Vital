@@ -47,8 +47,10 @@ type IconName =
   | "check"
   | "chevron"
   | "clock"
+  | "close"
   | "emergency"
   | "headset"
+  | "menu"
   | "message"
   | "moon"
   | "pause"
@@ -123,8 +125,10 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5L16 9" /></>,
     chevron: <path d="m9 18 6-6-6-6" />,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    close: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
     emergency: <><path d="M12 3 4.5 6v5.5c0 4.4 3 7.8 7.5 9.5 4.5-1.7 7.5-5.1 7.5-9.5V6z" /><path d="M12 8v5" /><path d="M12 16.5h.01" /></>,
     headset: <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 1 1 1z" /><path d="M17 19c-.8 1.2-2.1 2-3.5 2H12" /></>,
+    menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
     message: <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z" />,
     moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
     pause: <><path d="M8 5v14M16 5v14" /></>,
@@ -1065,6 +1069,7 @@ function App() {
   });
   const [toastMessage, setToastMessage] = useState("");
   const [contactError, setContactError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -1076,6 +1081,25 @@ function App() {
       // Ignora erro caso storage esteja bloqueado.
     }
   }, [theme]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth > 900) setMenuOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [menuOpen]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -1598,9 +1622,72 @@ function App() {
             <button className="header-help" onClick={goToWorkspace}>
               <span className="pulse" /> Preciso de ajuda
             </button>
+            <button
+              type="button"
+              className="header-menu-btn"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menu"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation"
+            >
+              <Icon name="menu" size={20} />
+            </button>
           </div>
         </div>
       </header>
+
+      {menuOpen && (
+        <div className="mobile-menu">
+          <div
+            className="mobile-menu-backdrop"
+            aria-hidden="true"
+            onClick={() => setMenuOpen(false)}
+          />
+          <nav
+            className="mobile-menu-drawer"
+            id="mobile-navigation"
+            aria-label="Menu mobile"
+          >
+            <div className="mobile-menu-head">
+              <Brand onClick={() => setMenuOpen(false)} />
+              <button
+                type="button"
+                className="mobile-menu-close"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Fechar menu"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+            <div className="mobile-menu-links">
+              <a href="#como-funciona" onClick={() => { setMenuOpen(false); goHome(); }}>
+                Como funciona
+              </a>
+              <a href="#protocolos" onClick={() => { setMenuOpen(false); goHome(); }}>
+                Protocolos
+              </a>
+              <button type="button" onClick={() => { setMenuOpen(false); openQuiz(); }}>
+                Quiz
+              </button>
+              <button type="button" onClick={() => { setMenuOpen(false); openSources(); }}>
+                Fontes
+              </button>
+              <button type="button" onClick={() => { setMenuOpen(false); openProgress(); }}>
+                Meu progresso
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openAuth("login");
+                }}
+              >
+                {currentUser ? "Minha conta" : "Entrar"}
+              </button>
+            </div>
+          </nav>
+        </div>
+      )}
 
       {view === "auth" ? (
         <AuthPage

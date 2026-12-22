@@ -182,7 +182,7 @@
   right: 24px;
   bottom: 24px;
   z-index: 55;
-  width: min(490px, calc(100vw - 32px));
+  width: min(490px, calc(100% - 32px));
   height: min(690px, calc(100dvh - 48px));
   background: #ffffff;
   border: 1px solid #d7e5e2;
@@ -921,7 +921,7 @@
   .guia-modal,
   .guia-modal.expanded {
     inset: 0;
-    width: 100vw;
+    width: 100%;
     height: 100dvh;
     max-width: none;
     border-radius: 0;

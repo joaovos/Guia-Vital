@@ -5,6 +5,9 @@ export type QuizQuestion = {
   options: string[];
   answer: number;
   explanation: string;
+  source?: string;
+  locator?: string;
+  reviewedAt?: string;
 };
 
 const QUIZ_BANK: Record<string, QuizQuestion[]> = {
@@ -348,6 +351,88 @@ const QUIZ_BANK: Record<string, QuizQuestion[]> = {
     },
   ],
 
+  "animais-peconhentos": [
+    {
+      question:
+        "Após uma picada de animal peçonhento, qual cuidado inicial é seguro enquanto a pessoa busca atendimento?",
+      options: [
+        "Fazer um torniquete e cortar o local para retirar o veneno.",
+        "Espremer ou sugar o ferimento e aplicar café, terra ou folhas.",
+        "Manter a pessoa em repouso, lavar o local com água e sabão e procurar atendimento.",
+        "Esperar para identificar a espécie antes de decidir se deve buscar ajuda.",
+      ],
+      answer: 2,
+      explanation:
+        "Mantenha a pessoa em repouso e procure atendimento sem demora. Não faça torniquete, cortes ou sucção nem aplique substâncias caseiras.",
+      source: "Instituto Butantan (2017); Ministério da Saúde (2024)",
+      locator: "Butantan, p. 36; Guia de Animais Peçonhentos, seção 8.9, p. 163",
+      reviewedAt: "Revisão profissional pendente",
+    },
+    {
+      question:
+        "Uma pessoa foi picada e o animal está por perto. Qual é a conduta mais segura?",
+      options: [
+        "Tentar capturar o animal para levá-lo ao serviço de saúde.",
+        "Manipular o animal com um pano para confirmar a espécie.",
+        "Fotografar de perto antes de procurar atendimento.",
+        "Não manipular nem capturar; uma foto só é aceitável se for segura e não atrasar o atendimento. Acione 192/193 ou consulte o CIATox.",
+      ],
+      answer: 3,
+      explanation:
+        "A segurança da pessoa vem primeiro. Não tente capturar ou manipular o animal, e não adie o atendimento para obter uma foto ou identificar a espécie.",
+      source: "Instituto Butantan (2017); Ministério da Saúde (2024)",
+      locator: "Butantan, seções educativas e p. 36; Guia de Animais Peçonhentos, seção 8.9, p. 163; diretório CIATox",
+      reviewedAt: "Revisão profissional pendente",
+    },
+    {
+      question:
+        "Uma pessoa foi picada na mão e usa anéis e pulseiras. O que fazer enquanto busca atendimento?",
+      options: [
+        "Retirar os acessórios próximos ao local afetado, manter a pessoa em repouso e procurar atendimento sem demora.",
+        "Manter os acessórios e apertar o local com um torniquete.",
+        "Retirar os acessórios apenas depois de identificar a espécie do animal.",
+        "Massagear a região e aguardar para ver se o inchaço diminui.",
+      ],
+      answer: 0,
+      explanation:
+        "A orientação é manter a pessoa em repouso, retirar acessórios ou itens apertados próximos ao local quando aplicável e buscar atendimento sem demora.",
+      source: "Instituto Butantan (2017); Ministério da Saúde (2024)",
+      locator: "Butantan, p. 36; Guia de Animais Peçonhentos, seção 8.9, p. 163",
+      reviewedAt: "Revisão profissional pendente",
+    },
+    {
+      question:
+        "Após uma picada, alguém sugere passar café ou terra no local. Qual alternativa é segura?",
+      options: [
+        "Aplicar café para neutralizar o veneno e depois cobrir com terra limpa.",
+        "Lavar o local com água e sabão, sem aplicar substâncias caseiras, e procurar atendimento.",
+        "Fazer um corte superficial antes de lavar o local.",
+        "Espremer a região para retirar o veneno antes de buscar ajuda.",
+      ],
+      answer: 1,
+      explanation:
+        "Lave o local com água e sabão sem atrasar a busca por atendimento. Não aplique café, terra ou outras substâncias caseiras, nem corte ou esprema a região.",
+      source: "Instituto Butantan (2017); Ministério da Saúde (2024)",
+      locator: "Butantan, p. 36; Guia de Animais Peçonhentos, seção 8.9, p. 163",
+      reviewedAt: "Revisão profissional pendente",
+    },
+    {
+      question:
+        "Além de procurar atendimento após um acidente com animal peçonhento, onde consultar os contatos oficiais de orientação toxicológica do seu estado?",
+      options: [
+        "No diretório oficial do CIATox, sem adiar a busca por atendimento.",
+        "Em redes sociais, aguardando a identificação da espécie.",
+        "Somente com a pessoa que capturar o animal.",
+        "Não é necessário procurar orientação profissional se o local já foi lavado.",
+      ],
+      answer: 0,
+      explanation:
+        "O Ministério da Saúde disponibiliza um diretório de CIATox por estado. A consulta é complementar e não deve atrasar a busca por atendimento médico; em uma emergência, acione o SAMU 192 ou os Bombeiros 193.",
+      source: "Ministério da Saúde (2024); Ministério da Saúde, diretório CIATox",
+      locator: "Guia de Animais Peçonhentos, seção 8.9, p. 163; diretório oficial CIATox",
+      reviewedAt: "Revisão profissional pendente",
+    },
+  ],
 };
 
 function normalizeKey(value: string): string {

@@ -2,7 +2,7 @@
 """Serviço local da guIA Vital.
 
 Expõe POST /api/chat e mantém as credenciais no servidor. A resposta usa
-somente a base documental revisada em knowledge_base/reviewed/ via RAG local.
+somente os protocolos versionados em knowledge_base/knowledge-base.json.
 """
 from __future__ import annotations
 
@@ -15,30 +15,71 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 try:
-    from rag_engine import FirstAidRetriever, SYSTEM_PROMPT, normalizar_texto
+    from rag_engine import normalizar_texto
 except ImportError:
-    from server.rag_engine import FirstAidRetriever, SYSTEM_PROMPT, normalizar_texto
+    from server.rag_engine import normalizar_texto
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_MESSAGE_LENGTH = 4000
 MAX_BODY_LENGTH = 32000
 ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
+PROTOCOLS_PATH = ROOT / "knowledge_base" / "knowledge-base.json"
+CIATOX_URL = "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/ciatox"
+FOLLOWUP_WARNING = (
+    "Em situação real com risco grave, ligue imediatamente para o SAMU 192 ou para os Bombeiros 193."
+)
 
-_RETRIEVER: FirstAidRetriever | None = None
+_PROTOCOLS: dict[str, dict] | None = None
+
+PROTOCOL_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "engasgo": ("engasg", "sufoc", "ental"),
+    "queimadura": ("queimadur", "queimou", "escaldadur", "escaldou"),
+    "sangramento": ("sangr", "sangue", "hemorrag", "corte profundo", "ferida sangr"),
+    "convulsao": ("convuls", "epilep", "crise convuls"),
+    "desmaio": ("desmai", "desmaio", "apagou", "perdeu a consciencia", "inconsciente"),
+    "animais-peconhentos": (
+        "animal peconhento",
+        "animal venenoso",
+        "peconhent",
+        "cobra",
+        "serpente",
+        "jararaca",
+        "cascavel",
+        "escorpiao",
+        "escorpioe",
+        "aranha",
+        "lacraia",
+        "taturana",
+        "picad",
+        "ferroad",
+        "ferrao",
+        "torniquete",
+        "veneno de cobra",
+    ),
+}
 
 FOLLOWUP_PREFIXES = (
     "e se", "posso", "devo", "quanto", "quantos", "como", "mas",
     "nao", "qual", "quais", "onde", "isso", "ele", "ela", "crianca", "bebe",
 )
 
-OUT_OF_SCOPE_REPLY = (
-    "Não encontrei um protocolo específico na base revisada do GuIA Vital para essa dúvida. "
-    "Se houver uma emergência acontecendo agora, ligue imediatamente para o **SAMU 192** "
-    "ou **Corpo de Bombeiros 193** e siga as instruções do atendente.\n\n"
-    "Atualmente posso orientar sobre emergências cotidianas e escolares cobertas pelos "
-    "manuais do SAMU 192 e MEC/UNIFAP (como engasgo, parada cardíaca/RCP, desmaio, "
-    "convulsão, queimaduras, sangramento, AVC, dor no peito, alergia/picadas, "
-    "crise de asma, afogamento, choque elétrico, fraturas e animais peçonhentos)."
+UNSUPPORTED_INGESTION_TERMS = (
+    "agua sanitaria",
+    "cloro",
+    "detergente",
+    "produto de limpeza",
+    "desinfetante",
+    "removedor",
+    "soda caustica",
+)
+
+INGESTION_ACTIONS = (
+    "tomou",
+    "ingeriu",
+    "bebeu",
+    "engoliu",
+    "ingestao",
+    "ingerir",
 )
 
 
@@ -59,31 +100,186 @@ def load_env_file() -> None:
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
-def get_retriever() -> FirstAidRetriever:
-    global _RETRIEVER
-    if _RETRIEVER is None:
-        _RETRIEVER = FirstAidRetriever()
-    return _RETRIEVER
+def load_protocols() -> dict[str, dict]:
+    global _PROTOCOLS
+    if _PROTOCOLS is None:
+        payload = json.loads(PROTOCOLS_PATH.read_text(encoding="utf-8"))
+        _PROTOCOLS = {
+            protocol["id"]: protocol
+            for protocol in payload.get("protocols", [])
+            if isinstance(protocol, dict) and isinstance(protocol.get("id"), str)
+        }
+    return _PROTOCOLS
+
+
+def detect_protocols(message: str) -> list[str]:
+    normalized = normalizar_texto(message)
+    found: list[str] = []
+    for protocol_id, keywords in PROTOCOL_KEYWORDS.items():
+        if protocol_id not in load_protocols():
+            continue
+        if any(
+            re.search(rf"\b{re.escape(keyword)}\w*\b", normalized)
+            for keyword in keywords
+        ):
+            found.append(protocol_id)
+    return found
+
+
+def is_unsupported_ingestion(message: str) -> bool:
+    normalized = normalizar_texto(message)
+    mentions_product = any(term in normalized for term in UNSUPPORTED_INGESTION_TERMS)
+    mentions_ingestion = any(action in normalized for action in INGESTION_ACTIONS)
+    return mentions_product and mentions_ingestion
+
+
+def route_message(
+    message: str, history: list[dict] | None = None
+) -> tuple[str, str | None, list[str]]:
+    """Classifica apenas os temas explicitamente reconhecidos na mensagem."""
+    normalized = normalizar_texto(message).strip()
+    if is_unsupported_ingestion(normalized):
+        return "unsupported", None, []
+
+    last_user_message = next(
+        (
+            turn["content"]
+            for turn in reversed(history or [])
+            if turn.get("role") == "user" and isinstance(turn.get("content"), str)
+        ),
+        "",
+    )
+    words = re.findall(r"[a-z0-9]+", normalized)
+    query = message
+    if last_user_message and len(words) <= 6 and normalized.startswith(FOLLOWUP_PREFIXES):
+        query = f"{last_user_message} {message}"
+
+    topics = detect_protocols(query)
+    normalized_query = normalizar_texto(query)
+    has_allergy_context = bool(
+        re.search(
+            r"\b(?:alerg\w*|anafilax\w*|urticaria|inchaco|inchou|placas vermelhas)\b",
+            normalized_query,
+        )
+    )
+    if has_allergy_context and "animais-peconhentos" in topics:
+        return "ambiguous", None, ["animais-peconhentos"]
+    if len(topics) == 1:
+        return "protocol", topics[0], topics
+    if topics:
+        return "ambiguous", None, topics
+    return "unknown", None, []
+
+
+def protocol_hit(protocol: dict) -> dict:
+    references = protocol.get("references", [])
+    source_labels = [
+        reference["label"]
+        for reference in references
+        if isinstance(reference, dict) and isinstance(reference.get("label"), str)
+    ]
+    steps = protocol.get("steps", [])
+    step_text = "\n".join(f"{index}. {step}" for index, step in enumerate(steps, 1))
+    text = (
+        f"{protocol.get('summary', '')}\n\n"
+        f"O que fazer:\n{step_text}\n\n"
+        f"O que evitar: {protocol.get('avoid', '')}\n\n"
+        f"Referências e localizadores: {protocol.get('source_reference', '')}\n"
+        "Status: revisão profissional pendente."
+    )
+    return {
+        "chunk_id": f"protocol-{protocol['id']}",
+        "doc_id": f"protocol-{protocol['id']}",
+        "titulo": protocol.get("title", protocol["id"]),
+        "fonte": " | ".join(source_labels),
+        "prioridade": 1,
+        "contexto": "geral_urbano_domestico",
+        "score": 100.0,
+        "texto": text,
+    }
+
+
+def sanitize_followup_reply(reply: str) -> str:
+    """Garante o aviso inicial e remove uma apresentação repetida da assistente."""
+    body = reply.strip()
+    body = re.sub(
+        r"^(?:(?:ol[aá]|oi)[!,.\s]+)?(?:(?:eu\s+)?sou\s+(?:a\s+)?|aqui\s+[ée]\s+)"
+        r"[*_`]*guia[*_`]*[^.!?\n]*(?:[.!?]\s*|\n+|$)",
+        "",
+        body,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    body = re.sub(
+        r"^(?:Em situação real com risco grave, ligue imediatamente para o SAMU 192 "
+        r"ou para os Bombeiros 193\.|Em uma situação real[^\n]*(?:SAMU|192)"
+        r"[^\n]*(?:Bombeiros|193)\.?|Se houver risco grave[^\n]*(?:SAMU|192)"
+        r"[^\n]*(?:Bombeiros|193)\.?)\s*",
+        "",
+        body,
+        count=1,
+        flags=re.IGNORECASE,
+    ).strip()
+    return f"{FOLLOWUP_WARNING}\n\n{body}" if body else FOLLOWUP_WARNING
+
+
+def out_of_scope_reply() -> str:
+    themes = ", ".join(protocol["title"] for protocol in load_protocols().values())
+    return sanitize_followup_reply(
+        "Não encontrei um tema correspondente com segurança na base educativa atual. "
+        f"Os temas disponíveis são: {themes}."
+    )
+
+
+def unsupported_ingestion_reply() -> str:
+    return sanitize_followup_reply(
+        "A base educativa atual não inclui um protocolo para ingestão de produtos de "
+        "limpeza. Não ofereça leite nem provoque vômito. Procure orientação profissional "
+        "imediatamente ou consulte o "
+        f"[diretório oficial do CIATox por estado]({CIATOX_URL})."
+    )
+
+
+def clarification_reply(topics: list[str]) -> str:
+    if topics == ["animais-peconhentos"]:
+        return sanitize_followup_reply(
+            "Você mencionou uma picada/ferroada e também uma possível reação alérgica. "
+            "Pode dizer se houve contato com um animal e quais sinais observou? Não tente "
+            "identificar a espécie."
+        )
+    available = load_protocols()
+    titles = [available[topic]["title"] for topic in topics if topic in available]
+    return sanitize_followup_reply(
+        "Sua mensagem pode envolver mais de um tema"
+        f" ({', '.join(titles)}). Qual deles você quer consultar?"
+    )
 
 
 def build_system_prompt() -> str:
     return (
-        f"{SYSTEM_PROMPT}\n\n"
-        "IDENTIDADE E TRANSPARÊNCIA DA guIA:\n"
-        "- Apresente-se sempre como a guIA (assistente educativa do GuIA Vital) em português brasileiro.\n"
+        "Você é a guIA, assistente educativa do GuIA Vital, em português brasileiro.\n"
+        f"Como o chat já exibiu uma saudação fixa de apresentação, não cumprimente nem "
+        f"se apresente novamente. Toda resposta deve começar exatamente com: "
+        f"`{FOLLOWUP_WARNING}`. Após esse aviso, vá diretamente à resposta, sem introdução "
+        "ou repetição de avisos de emergência.\n"
+        "Baseie a resposta exclusivamente no protocolo JSON versionado fornecido no contexto. "
+        "Não misture temas e não invente condutas fora desse conteúdo.\n"
+        "Nunca faça diagnóstico, prescreva medicamentos ou prometa substituir atendimento "
+        "profissional. O aviso inicial já orienta sobre SAMU/Bombeiros; não repita essa "
+        "instrução no corpo da resposta.\n"
+        "Para animais peçonhentos, use somente cuidados iniciais educativos; não recomende "
+        "soro/antiveneno, doses, medicamentos, identificação de espécie por foto, torniquete, "
+        "cortes, sucção ou substâncias caseiras. Fotografia só pode ser considerada se for "
+        "segura e não atrasar o atendimento. Encaminhe ao diretório oficial do CIATox por "
+        f"estado: {CIATOX_URL}.\n"
+        "Cite a fonte e o ano com clareza no bloco Base. Para animais peçonhentos, cite "
+        "Butantan (2017) e Ministério da Saúde (2024); nos protocolos originais, cite "
+        "SAMU-192 SP (2022) quando essa referência constar no contexto.\n"
+        "Em dúvidas de quiz, explique a alternativa sem contrariar o protocolo recuperado. "
+        "Finalize com `Base: Nome da fonte (ano)`.\n\n"
+        "TRANSPARÊNCIA DA guIA:\n"
         "- Não faça chamadas telefônicas automaticamente; oriente a pessoa a ligar para o 192/193 quando necessário.\n"
-        "- Lembre brevemente que o conteúdo é educativo e não substitui atendimento médico profissional.\n"
-        "- Finalize com uma linha curta no formato `Base: Nome da fonte` (sem colchetes). Omita a linha `Base:` se a pergunta estiver fora do escopo.\n\n"
-        "REGRAS DE DIFERENCIAÇÃO DE CONTEXTO E QUIZ:\n"
-        "1. Sempre identifique primeiro a intenção da mensagem:\n"
-        "   - [Contexto: Orientação educativa] -> explicação didática diferenciando quadros leves e graves; se a mensagem descrever risco grave atual, priorize passos diretos e o acionamento de 192/193.\n"
-        "   - [Dica de Quiz] -> dê apenas uma dica educativa para estimular o raciocínio com base no protocolo recuperado; NÃO revele a letra nem copie a alternativa correta.\n"
-        "   - [Dúvida do Quiz] ou [Revisão de Erros do Quiz] -> use o gabarito e as alternativas informadas na mensagem sem contrariar o protocolo. Explique com calma por que a alternativa marcada está errada (ou certa) e por que o gabarito é o correto.\n"
-        "   - [Resultado do Quiz] -> quando o usuário acertar todas as questões, faça uma revisão objetiva dos pontos-chave do tema diferenciando situações leves e graves.\n"
-        "2. Nunca misture condutas de públicos ou gravidades diferentes:\n"
-        "   - Diferencie explicitamente Adulto, Criança e Bebê (< 1 ano), e gestante quando aplicável (ex.: engasgo e RCP).\n"
-        "   - Diferencie Ambiente Casa vs. Escola quando o contexto for informado.\n"
-        "   - Se a pergunta for ambígua (ex.: 'o que fazer em engasgo?' ou 'queimadura') e não informar idade, gravidade ou se há respiração, peça rapidamente 1 confirmação antes ou organize a resposta em blocos separados (ex.: Adulto/Criança vs. Bebê; Leve vs. Grave).\n"
+        "- O conteúdo é educativo e não substitui atendimento médico profissional; informe isso de forma breve após responder, sem repetir o aviso inicial de risco.\n"
     )
 
 
@@ -93,43 +289,16 @@ def retrieve_with_context(
     protocol_id: str | None,
     top_k: int = 4,
 ) -> list[dict]:
-    """Recupera trechos da base considerando continuações curtas no histórico."""
-    retriever = get_retriever()
-    norm_msg = normalizar_texto(message).strip()
-    words = re.findall(r"[a-z0-9]+", norm_msg)
-
-    last_user_msg = next(
-        (turn["content"] for turn in reversed(history) if turn.get("role") == "user"),
-        "",
-    )
-
-    is_short_followup = (
-        bool(last_user_msg)
-        and len(words) <= 6
-        and norm_msg.startswith(FOLLOWUP_PREFIXES)
-    )
-
-    if is_short_followup:
-        hits = retriever.buscar(f"{last_user_msg} {message}", top_k=5, max_por_doc=3)
-        if hits:
-            return hits
-
-    hits = retriever.buscar(message, top_k=top_k)
-    if hits:
-        return hits
-
-    if last_user_msg:
-        hits = retriever.buscar(f"{last_user_msg} {message}", top_k=top_k)
-        if hits:
-            return hits
-
-    if protocol_id:
-        return retriever.buscar(protocol_id.replace("-", " ").replace("_", " "), top_k=top_k)
-
-    return []
+    """Seleciona o protocolo explícito e prepara o trecho versionado para grounding."""
+    del protocol_id, top_k
+    kind, selected_id, _ = route_message(message, history)
+    if kind != "protocol" or selected_id is None:
+        return []
+    protocol = load_protocols().get(selected_id)
+    return [protocol_hit(protocol)] if protocol else []
 
 
-def build_rag_user_prompt(message: str, hits: list[dict]) -> str:
+def build_protocol_user_prompt(message: str, hits: list[dict]) -> str:
     partes = [
         f'### [PRIORIDADE {h["prioridade"]} | {h["fonte"]} | Tema: {h["titulo"]}]\n{h["texto"]}'
         for h in hits
@@ -157,24 +326,20 @@ def format_sources(hits: list[dict]) -> list[dict]:
 
 def local_fallback(hits: list[dict]) -> str:
     if not hits:
-        return OUT_OF_SCOPE_REPLY
+        return out_of_scope_reply()
 
-    principais = hits[:2]
-    trechos = []
-    fontes_unicas: list[str] = []
-    for h in principais:
-        texto_limpo = re.sub(r"^\[.*?\]\s*", "", h["texto"]).strip()
-        trechos.append(f"**{h['titulo']}**\n{texto_limpo}")
-        if h["fonte"] not in fontes_unicas:
-            fontes_unicas.append(h["fonte"])
-
-    corpo = "\n\n---\n\n".join(trechos)
-    return (
-        "Se isso está acontecendo agora, ligue imediatamente para o **SAMU 192** "
-        "(ou **Bombeiros 193**) e siga as instruções do atendente.\n\n"
-        f"{corpo}\n\n"
-        f"Base: {' | '.join(fontes_unicas)}\n"
-        "*(Resposta local baseada diretamente nos documentos revisados do GuIA Vital; não substitui atendimento profissional.)*"
+    hit = hits[0]
+    texto = hit["texto"]
+    if hit["doc_id"] == "protocol-animais-peconhentos":
+        text_for_reply = (
+            f"{texto}\n\nUma fotografia não permite garantir a identificação da espécie."
+        )
+    else:
+        text_for_reply = texto
+    return sanitize_followup_reply(
+        f"**{hit['titulo']}**\n{text_for_reply}\n\n"
+        f"Base: {hit['fonte']}\n"
+        "*(Revisão profissional pendente; não substitui atendimento profissional.)*"
     )
 
 
@@ -209,7 +374,7 @@ def ask_model(message: str, history: list[dict], hits: list[dict]) -> str:
         {"role": turn["role"], "content": turn["content"][:1200]}
         for turn in history[-6:]
     )
-    messages.append({"role": "user", "content": build_rag_user_prompt(message, hits)})
+    messages.append({"role": "user", "content": build_protocol_user_prompt(message, hits)})
 
     request_payload: dict = {
         "model": model,
@@ -252,13 +417,16 @@ def ask_model(message: str, history: list[dict], hits: list[dict]) -> str:
     reply = extract_text(payload)
     if not reply:
         raise RuntimeError("A guIA não retornou uma resposta válida.")
-    return reply
+    return sanitize_followup_reply(reply)
 
 
 class AssistantHandler(BaseHTTPRequestHandler):
     server_version = "GuIA-Vital-Assistant/2.0"
 
     def _send(self, status: int, payload: dict) -> None:
+        reply = payload.get("reply")
+        if isinstance(reply, str):
+            payload = {**payload, "reply": sanitize_followup_reply(reply)}
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -307,12 +475,36 @@ class AssistantHandler(BaseHTTPRequestHandler):
                 and isinstance(turn.get("content"), str)
             ]
 
+            route_kind, _, route_topics = route_message(message, history)
+            if route_kind == "unsupported":
+                self._send(
+                    200,
+                    {
+                        "reply": unsupported_ingestion_reply(),
+                        "mode": "guardrail",
+                        "sources": [],
+                    },
+                )
+                return
+            if route_kind == "ambiguous":
+                self._send(
+                    200,
+                    {
+                        "reply": clarification_reply(route_topics),
+                        "mode": "guardrail",
+                        "sources": [],
+                    },
+                )
+                return
+
             hits = retrieve_with_context(message, history, protocol_id, top_k=4)
             sources = format_sources(hits)
 
-            # Sem trechos relevantes na base: não deixa o LLM improvisar conduta clínica
             if not hits:
-                self._send(200, {"reply": OUT_OF_SCOPE_REPLY, "mode": "guardrail", "sources": []})
+                self._send(
+                    200,
+                    {"reply": out_of_scope_reply(), "mode": "guardrail", "sources": []},
+                )
                 return
 
             try:
@@ -337,8 +529,8 @@ def main() -> None:
     ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
     host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "0.0.0.0")
     port = int(os.getenv("PORT") or os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
-    retriever = get_retriever()
-    print(f"[assistant] Base RAG carregada: {len(retriever.chunks)} chunks.", flush=True)
+    protocols = load_protocols()
+    print(f"[assistant] Base por contexto carregada: {len(protocols)} protocolos.", flush=True)
     server = ThreadingHTTPServer((host, port), AssistantHandler)
     print(f"[assistant] guIA Python em http://{host}:{port}", flush=True)
     try:

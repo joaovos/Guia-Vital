@@ -66,15 +66,6 @@
   color: #667d7f;
 }
 
-.hero-carousel-count {
-  font: 800 11px Manrope, sans-serif;
-  color: var(--teal-dark);
-  background: #eef5f4;
-  border-radius: 999px;
-  padding: 4px 10px;
-  flex-shrink: 0;
-}
-
 .hero-carousel-viewport {
   position: relative;
   overflow: hidden;

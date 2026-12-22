@@ -106,11 +106,6 @@ html[data-theme="dark"] .hero-slide-card p {
   color: #9db6ba;
 }
 
-html[data-theme="dark"] .hero-carousel-count {
-  background: #1b3238;
-  color: #8adbe8;
-}
-
 html[data-theme="dark"] .hero-slide-card {
   background: linear-gradient(155deg, #182c31 0%, #132529 100%);
   border-color: #27474f;

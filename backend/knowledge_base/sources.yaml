@@ -18,6 +18,50 @@ sources:
     url: https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf
     temas: [engasgo, queimadura, sangramento, convulsao, desmaio]
   - id: cruz-vermelha
-    label: Comitê Internacional da Cruz Vermelha — Primeiros socorros
+    label: CICV — Primeiros Socorros em conflitos armados e outras situações de violência
     url: https://www.icrc.org/sites/default/files/external/doc/pt/assets/files/other/icrc_007_0870.pdf
-    temas: [engasgo]
+    temas: []
+    classificacao: restrita-historica
+    publico_alvo: Socorristas bem treinados em conflitos armados e outras situações de violência
+    edicao: Original de 2006; versão em português de 2007
+    notas_limite: Não utilizar como fonte principal em protocolos educativos para leigos.
+  - id: butantan-animais-venenosos-2017
+    label: Instituto Butantan — Animais venenosos: serpentes, anfíbios, aranhas, escorpiões, insetos e lacraias
+    url: https://publicacoeseducativas.butantan.gov.br/web/animais-venenosos/pages/pdf/animais_venenosos.pdf
+    temas: [animais-peconhentos]
+    orgao: Instituto Butantan
+    autoria: Org. Luciana M. Monaco, Fabíola Crocco Meireles e Maria Teresa G. V. Abdullatif
+    edicao: São Paulo, 2017, 2.ª edição revista e ampliada, 40 páginas
+    texto_nativo: true
+    papel: Fonte educativa principal para cuidados iniciais e prevenção.
+    localizadores: Introdução p. 4; serpentes p. 6; anfíbios p. 12; aranhas e escorpiões p. 18; insetos p. 26; lacraias p. 32; acidentes p. 36.
+    notas_limite: Excluir taxonomia detalhada, soroterapia e tratamento hospitalar.
+    data_consulta: "2026-12-22"
+  - id: ministerio-saude-animais-peconhentos-2024
+    label: Ministério da Saúde — Guia de Animais Peçonhentos do Brasil
+    url: https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/publicacoes/guia-animais-peconhentos-do-brasil.pdf
+    temas: [animais-peconhentos]
+    orgao: Ministério da Saúde, Secretaria de Vigilância em Saúde e Ambiente, Departamento de Doenças Transmissíveis
+    edicao: Brasília, 2024, 1.ª edição eletrônica, 164 páginas
+    licenca: CC BY-NC-SA 4.0
+    texto_nativo: true
+    papel: Conferência institucional dos cuidados iniciais e prevenção.
+    localizadores: Seção 8 a partir da p. 158; itens 8.1–8.8 sobre prevenção; item 8.9 Primeiros-socorros na p. 163.
+    notas_limite: Excluir classificação técnica extensa, vigilância operacional, soroterapia, doses e conduta hospitalar.
+    data_consulta: "2026-12-22"
+  - id: ministerio-saude-animais-peconhentos
+    label: Ministério da Saúde — Animais peçonhentos
+    url: https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos
+    temas: [animais-peconhentos]
+    orgao: Ministério da Saúde
+    papel: Confirmação institucional de primeiros cuidados, itens a evitar e canais oficiais 192, 193 e CIATox.
+    data_consulta: "2026-12-22"
+  - id: ministerio-saude-ciatox
+    label: Ministério da Saúde — Contatos dos CIATox por estado
+    url: https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/ciatox
+    temas: [animais-peconhentos]
+    orgao: Ministério da Saúde
+    publicado_em: "2023-12-15"
+    atualizado_em: "2025-06-13"
+    papel: Diretório oficial de contatos dos CIATox por estado.
+    data_consulta: "2026-12-22"

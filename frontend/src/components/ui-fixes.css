@@ -92,6 +92,20 @@
   scroll-margin-top: 88px;
 }
 
+.official-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.official-channels .samu-button {
+  gap: 10px;
+}
+
+.official-channels .samu-button strong {
+  flex: 0 0 auto;
+}
+
 /* Contexto da consulta à guIA */
 .guia-context-box {
   display: flex;

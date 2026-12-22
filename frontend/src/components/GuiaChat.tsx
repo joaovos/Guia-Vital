@@ -96,6 +96,8 @@ const CONTACT_UPDATED_EVENT = "guiavital-contact-updated";
 const MAX_STORED_MESSAGES = 30;
 const MAX_INPUT_LENGTH = 4000;
 const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+const FOLLOWUP_WARNING =
+  "Em situação real com risco grave, ligue imediatamente para o SAMU 192 ou para os Bombeiros 193.";
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
@@ -488,6 +490,21 @@ function stripMarkdownForSpeech(text: string): string {
     .replace(/^---+$/gm, "")
     .replace(/^\s*[-*•]\s+/gm, "")
     .trim();
+}
+
+function normalizeFollowupReply(content: string): string {
+  const body = content
+    .trim()
+    .replace(
+      /^(?:(?:ol[aá]|oi)[!,.\s]+)?(?:(?:eu\s+)?sou\s+(?:a\s+)?|aqui\s+[ée]\s+)[*_`]*guia[*_`]*[^.!?\n]*(?:[.!?]\s*|\n+|$)/i,
+      "",
+    )
+    .replace(
+      /^(?:Em situação real com risco grave, ligue imediatamente para o SAMU 192 ou para os Bombeiros 193\.|Em uma situação real[^\n]*(?:SAMU|192)[^\n]*(?:Bombeiros|193)\.?|Se houver risco grave[^\n]*(?:SAMU|192)[^\n]*(?:Bombeiros|193)\.?)\s*/i,
+      "",
+    )
+    .trim();
+  return body ? `${FOLLOWUP_WARNING}\n\n${body}` : FOLLOWUP_WARNING;
 }
 
 function formatTextForWhatsApp(text: string): string {
@@ -909,7 +926,9 @@ export function GuiaChat({
         const assistantMsg: ChatMessage = {
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: "assistant",
-          content: data.reply || "A guIA não retornou uma resposta válida.",
+          content: normalizeFollowupReply(
+            data.reply || "A guIA não retornou uma resposta válida.",
+          ),
           mode,
           sources,
         };
@@ -919,10 +938,11 @@ export function GuiaChat({
           id: `e-${Date.now()}`,
           role: "assistant",
           mode: "error",
-          content:
+          content: normalizeFollowupReply(
             error instanceof Error
               ? error.message
-              : "Não foi possível consultar a guIA agora. Em emergência real, ligue **SAMU 192** ou **Bombeiros 193**.",
+              : "Não foi possível consultar a guIA agora.",
+          ),
         };
         setMessages((current) => [...current, assistantMsg]);
       } finally {

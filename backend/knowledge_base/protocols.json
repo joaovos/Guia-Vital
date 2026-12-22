@@ -13,11 +13,10 @@
         "Siga as orientações do atendente do serviço de emergência até a chegada do socorro."
       ],
       "avoid": "Não coloque os dedos na boca da pessoa sem conseguir visualizar o objeto.",
-      "source_reference": "SAMU-SP, pp. 18–22; MEC/UNIFAP, seção Engasgo; Cruz Vermelha, seção 6.1.1",
+      "source_reference": "SAMU-SP (2022), pp. 18–22; MEC/UNIFAP, seção Engasgo",
       "references": [
         {"label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos", "locator": "pp. 18–22 — Engasgo no adulto e na criança", "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"},
-        {"label": "MEC/UNIFAP — Guia de Primeiros Socorros", "locator": "seção Engasgo, pp. 8–9", "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"},
-        {"label": "Comitê Internacional da Cruz Vermelha — Primeiros socorros", "locator": "seção 6.1.1 — Via aérea: avaliação e controle", "url": "https://www.icrc.org/sites/default/files/external/doc/pt/assets/files/other/icrc_007_0870.pdf"}
+        {"label": "MEC/UNIFAP — Guia de Primeiros Socorros", "locator": "seção Engasgo, pp. 8–9", "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"}
       ]
     },
     {
@@ -49,7 +48,7 @@
         "Peça ajuda e acione a emergência se o sangramento for intenso ou não diminuir."
       ],
       "avoid": "Não retire objetos cravados e não aplique café, açúcar, álcool ou outras substâncias no ferimento.",
-      "source_reference": "SAMU-SP, pp. 44–50; CBMGO, seção Hemorragias; MEC/UNIFAP, pp. 9–11",
+      "source_reference": "SAMU-192 SP (2022), pp. 44–50; CBMGO, seção Hemorragias; MEC/UNIFAP, pp. 9–11",
       "references": [
         {"label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos", "locator": "pp. 44–50 — Sangramento", "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"},
         {"label": "Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros", "locator": "seção Hemorragias", "url": "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf"},
@@ -67,7 +66,7 @@
         "Acione a emergência se for a primeira crise, houver crises repetidas, dificuldade para respirar ou demora para recuperar a consciência."
       ],
       "avoid": "Não coloque objetos ou os dedos na boca, não jogue água e não tente segurar os movimentos.",
-      "source_reference": "SAMU-SP, pp. 11–14; MEC/UNIFAP, pp. 13–14; CBMGO, seção Convulsões",
+      "source_reference": "SAMU-192 SP (2022), pp. 11–14; MEC/UNIFAP, pp. 13–14; CBMGO, seção Convulsões",
       "references": [
         {"label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos", "locator": "pp. 11–14 — Convulsão", "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"},
         {"label": "MEC/UNIFAP — Guia de Primeiros Socorros", "locator": "pp. 13–14 — Convulsão e epilepsia", "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"},
@@ -85,11 +84,47 @@
         "Se não houver respiração normal ou se a consciência não retornar, acione imediatamente o SAMU 192."
       ],
       "avoid": "Não sacuda a pessoa, não jogue água, não coloque nada na boca e não ofereça líquidos enquanto estiver inconsciente.",
-      "source_reference": "SAMU-SP, pp. 15–18; MEC/UNIFAP, orientação sobre inconsciência; CBMGO, seção Desmaio",
+      "source_reference": "SAMU-192 SP (2022), pp. 15–18; MEC/UNIFAP, orientação sobre inconsciência; CBMGO, seção Desmaio",
       "references": [
         {"label": "SAMU-192 São Paulo — Manual de Primeiros Socorros para Leigos", "locator": "pp. 15–18 — Desmaio ou mal súbito", "url": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/saude/MANUAL_PRIMEIROS_SOCORROS_PARA_LEIGOS.pdf"},
         {"label": "MEC/UNIFAP — Guia de Primeiros Socorros", "locator": "orientações sobre inconsciência e acionamento do SAMU", "url": "https://www.gov.br/mec/pt-br/proleei/arquivos/GUIAPRIMEIROSSOCORROSLEEINORTEUNIFAP.pdf"},
         {"label": "Corpo de Bombeiros Militar de Goiás — Cartilha de Primeiros Socorros", "locator": "seção Desmaio", "url": "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf"}
+      ]
+    },
+    {
+      "id": "animais-peconhentos",
+      "title": "Animais peçonhentos",
+      "summary": "Primeiros cuidados seguros e prevenção em acidentes com animais peçonhentos.",
+      "steps": [
+        "Mantenha a calma, deixe a pessoa em repouso e mantenha o local seguro.",
+        "Eleve o membro afetado quando aplicável e retire anéis, pulseiras ou calçados apertados próximos ao local.",
+        "Lave o local com água e sabão, sem atrasar a busca por atendimento.",
+        "Não manipule nem tente capturar o animal. Uma foto só deve ser feita se for segura e não atrasar o atendimento.",
+        "Procure assistência médica imediatamente; acione o SAMU 192 ou os Bombeiros 193 e consulte o diretório oficial do CIATox do seu estado."
+      ],
+      "avoid": "Não faça torniquete, cortes ou queimaduras; não esprema nem sugue o local; não aplique álcool, café, terra, folhas, fezes ou qualquer substância caseira. Não tente capturar o animal nem confie em identificação definitiva da espécie por fotografia.",
+      "source_reference": "Instituto Butantan (2017), p. 36 e seções educativas gerais; Ministério da Saúde (2024), seção 8, pp. 158 e 163; página temática do Ministério da Saúde; página oficial do CIATox, atualizada em 13/06/2025. Revisão profissional pendente.",
+      "references": [
+        {
+          "label": "Instituto Butantan — Animais venenosos: serpentes, anfíbios, aranhas, escorpiões, insetos e lacraias (2017)",
+          "locator": "2.ª edição revista e ampliada, 40 páginas; introdução p. 4, seções educativas e acidentes p. 36",
+          "url": "https://publicacoeseducativas.butantan.gov.br/web/animais-venenosos/pages/pdf/animais_venenosos.pdf"
+        },
+        {
+          "label": "Ministério da Saúde — Guia de Animais Peçonhentos do Brasil (2024)",
+          "locator": "seção 8, p. 158; item 8.9 Primeiros-socorros, p. 163",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/publicacoes/guia-animais-peconhentos-do-brasil.pdf"
+        },
+        {
+          "label": "Ministério da Saúde — Animais peçonhentos",
+          "locator": "Orientações institucionais de primeiros cuidados e canais oficiais",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos"
+        },
+        {
+          "label": "Ministério da Saúde — Contatos dos CIATox por estado",
+          "locator": "Diretório oficial; página atualizada em 13/06/2025",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/ciatox"
+        }
       ]
     }
   ]

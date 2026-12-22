@@ -44,9 +44,25 @@ const bombeirosGo = {
   url: "https://www.bombeiros.go.gov.br/wp-content/uploads/2012/06/cartilha-primeiros-socorros.pdf",
 };
 
-const cruzVermelha = {
-  label: "Comitê Internacional da Cruz Vermelha — Primeiros socorros",
-  url: "https://www.icrc.org/sites/default/files/external/doc/pt/assets/files/other/icrc_007_0870.pdf",
+const butantan = {
+  label:
+    "Instituto Butantan — Animais venenosos: serpentes, anfíbios, aranhas, escorpiões, insetos e lacraias (2017)",
+  url: "https://publicacoeseducativas.butantan.gov.br/web/animais-venenosos/pages/pdf/animais_venenosos.pdf",
+};
+
+const ministryAnimalGuide = {
+  label: "Ministério da Saúde — Guia de Animais Peçonhentos do Brasil (2024)",
+  url: "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/publicacoes/guia-animais-peconhentos-do-brasil.pdf",
+};
+
+const ministryAnimalPage = {
+  label: "Ministério da Saúde — Animais peçonhentos",
+  url: "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos",
+};
+
+const ciatoxPage = {
+  label: "Ministério da Saúde — Contatos dos CIATox por estado",
+  url: "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/ciatox",
 };
 
 export const protocols: Protocol[] = [
@@ -65,12 +81,11 @@ export const protocols: Protocol[] = [
       "Siga as orientações do atendente do serviço de emergência até a chegada do socorro.",
     ],
     avoid: "Não coloque os dedos na boca da pessoa sem conseguir visualizar o objeto.",
-    source: "SAMU-SP · MEC/UNIFAP · Cruz Vermelha",
-    sourceReference: "SAMU-SP, pp. 18–22; MEC/UNIFAP, seção Engasgo; Cruz Vermelha, seção 6.1.1",
+    source: "SAMU-SP · MEC/UNIFAP",
+    sourceReference: "SAMU-SP (2022), pp. 18–22; MEC/UNIFAP, seção Engasgo",
     references: [
       { ...samuSp, locator: "pp. 18–22 — Engasgo no adulto e na criança" },
       { ...mecUnifap, locator: "seção Engasgo, pp. 8–9" },
-      { ...cruzVermelha, locator: "seção 6.1.1 — Via aérea: avaliação e controle" },
     ],
     reviewedAt: "Revisão profissional pendente",
     question: "Se a pessoa engasgada ainda consegue tossir e emitir sons, qual é a melhor atitude inicial?",
@@ -189,5 +204,57 @@ export const protocols: Protocol[] = [
     options: ["Se a pessoa quer beber água", "Se ela está respirando normalmente", "Se ela consegue caminhar sozinha", "Se tomou algum medicamento recentemente"],
     answer: 1,
     explanation: "As orientações priorizam verificar a respiração. Se a pessoa não respirar normalmente ou não recuperar a consciência, acione o SAMU 192 e siga as instruções do atendente.",
+  },
+  {
+    id: "animais-peconhentos",
+    title: "Animais peçonhentos",
+    category: "Animais e ambiente",
+    summary: "Primeiros cuidados seguros e prevenção em acidentes com animais peçonhentos.",
+    time: "3 min",
+    level: "Atenção",
+    color: "teal",
+    steps: [
+      "Mantenha a calma, deixe a pessoa em repouso e mantenha o local seguro.",
+      "Eleve o membro afetado quando aplicável e retire anéis, pulseiras ou calçados apertados próximos ao local.",
+      "Lave o local com água e sabão, sem atrasar a busca por atendimento.",
+      "Não manipule nem tente capturar o animal. Uma foto só deve ser feita se for segura e não atrasar o atendimento.",
+      "Procure assistência médica imediatamente; acione o SAMU 192 ou os Bombeiros 193 e consulte o diretório oficial do CIATox do seu estado.",
+    ],
+    avoid:
+      "Não faça torniquete, cortes ou queimaduras; não esprema nem sugue o local; não aplique álcool, café, terra, folhas, fezes ou qualquer substância caseira. Não tente capturar o animal nem confie em identificação definitiva da espécie por fotografia.",
+    source: "Instituto Butantan (2017) · Ministério da Saúde (2024)",
+    sourceReference:
+      "Instituto Butantan (2017), p. 36 e seções educativas gerais; Ministério da Saúde (2024), seção 8, pp. 158 e 163; páginas temáticas do Ministério da Saúde e CIATox (atualizada em 13/06/2025).",
+    references: [
+      {
+        ...butantan,
+        locator:
+          "2.ª edição revista e ampliada, 40 páginas; introdução p. 4, seções educativas e acidentes p. 36",
+      },
+      {
+        ...ministryAnimalGuide,
+        locator: "seção 8, p. 158; item 8.9 Primeiros-socorros, p. 163",
+      },
+      {
+        ...ministryAnimalPage,
+        locator: "Orientações institucionais de primeiros cuidados e canais oficiais",
+      },
+      {
+        ...ciatoxPage,
+        locator: "Diretório oficial; página atualizada em 13/06/2025",
+      },
+    ],
+    reviewedAt: "Revisão profissional pendente",
+    question:
+      "Após uma picada de animal peçonhento, qual cuidado inicial é seguro enquanto se busca atendimento?",
+    options: [
+      "Fazer um torniquete e cortar o local para retirar o veneno.",
+      "Espremer ou sugar o ferimento e aplicar café ou terra.",
+      "Manter a pessoa em repouso, lavar o local com água e sabão e procurar atendimento.",
+      "Esperar para identificar a espécie antes de decidir se deve buscar ajuda.",
+    ],
+    answer: 2,
+    explanation:
+      "Mantenha a pessoa em repouso e procure atendimento sem demora. Não faça torniquete, cortes ou sucção nem aplique substâncias caseiras.",
   },
 ];

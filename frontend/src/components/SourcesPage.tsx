@@ -204,7 +204,7 @@ export function SourcesPage({
       <section className="sources-cta-band">
         <div>
           <span className="section-kicker">Pronto para praticar?</span>
-          <h2>Teste o que você aprendeu nos quizzes de 5 questões.</h2>
+          <h2>Teste o que você aprendeu nos quizzes por tema.</h2>
         </div>
         <div className="sources-cta-actions">
           <button type="button" className="sources-btn-secondary" onClick={onOpenChat}>

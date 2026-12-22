@@ -8,26 +8,34 @@ A proposta é oferecer uma experiência acessível para que pessoas leigas consu
 
 ## Funcionalidades
 
-A primeira versão oferece consulta educativa de protocolos de engasgo, queimadura, sangramento, convulsão e desmaio, passos numerados, cuidados a evitar, quizzes, progresso por conta, contato de confiança, botão para o SAMU 192, leitura por voz no navegador e chat conversacional com histórico visual.
+A aplicação oferece consulta educativa de seis protocolos: engasgo, queimadura, sangramento, convulsão, desmaio e animais peçonhentos. Há passos numerados, cuidados a evitar, quizzes por tema (30 questões no total), progresso por conta, contato de confiança, canais oficiais para SAMU 192, Bombeiros 193 e CIATox, leitura por voz no navegador e chat conversacional com histórico visual.
 
 As respostas da guIA são geradas por uma LLM quando as credenciais server-side estão disponíveis. O chat também possui fallback local limitado aos protocolos versionados para permitir testes sem credenciais.
 
 ## Base documental
 
-A base utiliza materiais do **SAMU Ceará**, **SAMU-192 São Paulo**, **Corpo de Bombeiros Militar de Goiás**, **MEC/UNIFAP** e **Comitê Internacional da Cruz Vermelha**. A organização está em `backend/knowledge_base/`:
+A base documental está em `backend/knowledge_base/`:
 
 - `sources.yaml` cataloga fontes, URLs e temas;
 - `protocols.json` é o conteúdo canônico revisado manualmente;
 - `reviewed/protocolos.md` apresenta a síntese legível por tema;
 - `knowledge-base.json` é o artefato gerado para o runtime.
 
-Os PDFs originais não são distribuídos automaticamente. Quando a licença de redistribuição não estiver clara, o projeto mantém a URL oficial e o localizador da página ou seção. A revisão profissional continua pendente.
+Governança editorial das fontes:
+
+- **Base principal dos cinco temas iniciais:** *Manual de Primeiros Socorros para Leigos* — SAMU-192 São Paulo (2022), com fontes institucionais complementares catalogadas em `sources.yaml`.
+- **Expansão da Fase 1 — animais peçonhentos:** Instituto Butantan (2017), Ministério da Saúde (2024, seção 8 e item 8.9, p. 163), página temática do Ministério da Saúde e diretório oficial do CIATox, atualizado em 13/06/2025.
+- **Fonte restrita/histórica:** CICV (2006; versão em português de 2007), destinada a socorristas bem treinados em conflitos armados e situações de violência. Não é fonte principal para leigos e foi removida das referências ativas do protocolo de engasgo.
+- **Fonte avaliada e descartada:** AHA 2025, Parte 9 (ACLS/SAV), por escopo hospitalar/medicamentoso e qualidade inadequada da tradução automática.
+- **Próximas fases planejadas:** Fase 2 — `intoxicacao-domestica`, com SINITOX/Fiocruz; Fase 3 — aprofundamento de engasgo por faixa etária com o Guia n.º 222 da SBP (2025).
+
+Os PDFs originais não são distribuídos automaticamente. Quando a licença de redistribuição não estiver clara, o projeto mantém a URL oficial e o localizador da página ou seção. A revisão profissional dos protocolos permanece pendente.
 
 ## Como a guIA funciona
 
-O navegador envia a pergunta para `/api/chat`. O Vite encaminha a requisição para o serviço Python `backend/server/assistant.py`, iniciado junto com o site. O Python carrega a base documental, inclui a pergunta e os últimos turnos da conversa em um prompt de escopo fechado e chama o endpoint OpenAI-compatible no servidor.
+O navegador envia a pergunta para `/api/chat`. O Vite encaminha a requisição para o serviço Python `backend/server/assistant.py`, iniciado junto com o site. O Python seleciona o tema explicitamente citado na mensagem, carrega o protocolo correspondente do JSON versionado e inclui esse contexto e os últimos turnos da conversa em um prompt de escopo fechado antes de chamar o endpoint OpenAI-compatible no servidor. Perguntas ambíguas ou fora dos seis temas recebem esclarecimento ou uma resposta de limite, sem usar automaticamente o tema que estiver aberto na interface.
 
-Isso é **grounding por contexto**, não treinamento permanente. A LLM recebe a base versionada durante a solicitação, mas não aprende automaticamente com as conversas. A guIA é instruída a não diagnosticar, prescrever medicamentos, informar doses ou responder fora dos cinco protocolos.
+Isso é **grounding por contexto e seleção de tema**, não treinamento permanente nem RAG vetorial com embeddings. A LLM recebe o protocolo versionado durante a solicitação, mas não aprende automaticamente com as conversas. Sem credenciais ou em caso de falha do serviço, o fallback local responde a partir do mesmo JSON. A guIA é estritamente educativa: não diagnostica, não prescreve medicamentos ou doses e não substitui atendimento profissional. Os atalhos para SAMU 192, Bombeiros 193 e CIATox são apenas informativos e não iniciam chamadas automaticamente.
 
 ## Tecnologias
 

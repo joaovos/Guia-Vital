@@ -68,6 +68,7 @@ const SIDEBAR_QUICK_TOPICS = [
   "Queimadura",
   "Não respira",
   "Convulsão",
+  "Animais peçonhentos",
 ];
 
 const HELP_SLIDES: {
@@ -150,7 +151,6 @@ function Brand({ onClick }: { onClick?: () => void }) {
 
 function HeroCarousel() {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
@@ -164,7 +164,7 @@ function HeroCarousel() {
   }, []);
 
   useEffect(() => {
-    if (paused || isHovered || isFocused) return;
+    if (isHovered || isFocused) return;
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -175,7 +175,7 @@ function HeroCarousel() {
       setActive((prev) => (prev + 1) % HELP_SLIDES.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [active, paused, isHovered, isFocused]);
+  }, [isHovered, isFocused]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "ArrowLeft") {
@@ -224,16 +224,13 @@ function HeroCarousel() {
           <strong>Como o GuIA Vital ajuda</strong>
           <small>Informação certa, no momento certo.</small>
         </div>
-        <span className="hero-carousel-count" aria-hidden="true">
-          {String(active + 1).padStart(2, "0")}/{String(HELP_SLIDES.length).padStart(2, "0")}
-        </span>
       </div>
 
       <div className="hero-carousel-viewport">
         <div
           className="hero-carousel-track"
           style={{ transform: `translateX(-${active * 100}%)` }}
-          aria-live={paused || isHovered || isFocused ? "polite" : "off"}
+          aria-live={isHovered || isFocused ? "polite" : "off"}
         >
           {HELP_SLIDES.map((slide, index) => (
             <div
@@ -277,16 +274,6 @@ function HeroCarousel() {
           <button
             type="button"
             className="hero-carousel-btn"
-            aria-label={paused ? "Retomar rotação automática" : "Pausar rotação automática"}
-            aria-pressed={paused}
-            title={paused ? "Retomar" : "Pausar"}
-            onClick={() => setPaused((prev) => !prev)}
-          >
-            <Icon name={paused ? "play" : "pause"} size={14} />
-          </button>
-          <button
-            type="button"
-            className="hero-carousel-btn"
             aria-label="Slide anterior"
             onClick={goToPrev}
           >
@@ -309,7 +296,11 @@ function HeroCarousel() {
 }
 
 function ProtocolCard({ protocol, onSelect }: { protocol: Protocol; onSelect: (protocol: Protocol) => void }) {
-  const icon = protocol.id === "engasgo" ? "emergency" : protocol.id === "convulsao" ? "brain" : "headset";
+  const icon = protocol.id === "engasgo" || protocol.id === "animais-peconhentos"
+    ? "emergency"
+    : protocol.id === "convulsao"
+      ? "brain"
+      : "headset";
   return <button className="protocol-card" onClick={() => onSelect(protocol)}><span className={`protocol-icon ${protocol.color}`}><Icon name={icon} size={23} /></span><span className="protocol-copy"><strong>{protocol.title}</strong><small>{protocol.summary}</small><em><Icon name="clock" size={14} /> {protocol.time}</em></span><Icon name="chevron" size={18} /></button>;
 }
 
@@ -537,7 +528,10 @@ function QuizPage({
         <div className="quiz-stage-card">
           <div className="quiz-topic">
             <span className={`protocol-icon ${protocol.color}`}>
-              <Icon name="brain" size={22} />
+              <Icon
+                name={protocol.id === "animais-peconhentos" ? "emergency" : "brain"}
+                size={22}
+              />
             </span>
             <div>
               <span className="section-kicker">Tema atual</span>
@@ -726,7 +720,9 @@ function QuizPage({
                       {currentQuestion.explanation}
                     </p>
                     <small>
-                      Explicação educativa baseada nos manuais de referência.
+                      {currentQuestion.source
+                        ? `Fonte: ${currentQuestion.source} · ${currentQuestion.locator} · ${currentQuestion.reviewedAt}`
+                        : "Explicação educativa baseada nos manuais de referência."}
                     </small>
                     <div>
                       <button
@@ -1295,6 +1291,7 @@ function App() {
           <div className="protocols-area">
             <div className="area-heading">
               <div>
+                <span className="section-kicker">Aprender</span>
                 <h3>Treine um tema</h3>
                 <p>Aprenda no seu ritmo e abra o quiz quando estiver pronto.</p>
               </div>
@@ -1340,7 +1337,8 @@ function App() {
                 <div>
                   <span className="section-kicker">Pronto para revisar?</span>
                   <strong>
-                    Responda 5 questões sobre {selected.title.toLowerCase()}.
+                    Responda {getQuizQuestions(selected).length} questões sobre{" "}
+                    {selected.title.toLowerCase()}.
                   </strong>
                 </div>
                 <button onClick={() => openQuiz(selected)}>
@@ -1376,17 +1374,30 @@ function App() {
                 <span className="samu-icon">
                   <Icon name="headset" size={20} />
                 </span>
-                <span className="urgent-label">Em uma emergência real</span>
+                <span className="urgent-label">Canais oficiais</span>
               </div>
-              <h3>Fale com quem pode ajudar.</h3>
-              <p>O GuIA Vital orienta, mas não substitui uma equipe de emergência.</p>
-              <a className="samu-button" href="tel:192">
-                <span>Ligar para o SAMU</span>
-                <strong>
-                  192 <Icon name="arrow" size={17} />
-                </strong>
-              </a>
-              <small>Você confirmará a chamada no telefone.</small>
+              <h3>Atendimento e orientação.</h3>
+              <p>O GuIA Vital é educativo e não substitui atendimento profissional.</p>
+              <div className="official-channels">
+                <a className="samu-button" href="tel:192">
+                  <span>Ligar para o SAMU</span>
+                  <strong>192 <Icon name="arrow" size={17} /></strong>
+                </a>
+                <a className="samu-button" href="tel:193">
+                  <span>Ligar para os Bombeiros</span>
+                  <strong>193 <Icon name="arrow" size={17} /></strong>
+                </a>
+                <a
+                  className="samu-button"
+                  href="https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/ciatox"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>Consultar CIATox do estado</span>
+                  <strong>CIATox <Icon name="arrow" size={17} /></strong>
+                </a>
+              </div>
+              <small>As ligações são iniciadas somente com sua confirmação.</small>
             </div>
             <div className="guia-launch-card">
               <div className="guia-launch-top">

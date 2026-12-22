@@ -14,7 +14,7 @@ As respostas da guIA são geradas por uma LLM quando as credenciais server-side 
 
 ## Base documental
 
-A base utiliza materiais do **SAMU Ceará**, **SAMU-192 São Paulo**, **Corpo de Bombeiros Militar de Goiás**, **MEC/UNIFAP** e **Comitê Internacional da Cruz Vermelha**. A organização está em `knowledge_base/`:
+A base utiliza materiais do **SAMU Ceará**, **SAMU-192 São Paulo**, **Corpo de Bombeiros Militar de Goiás**, **MEC/UNIFAP** e **Comitê Internacional da Cruz Vermelha**. A organização está em `backend/knowledge_base/`:
 
 - `sources.yaml` cataloga fontes, URLs e temas;
 - `protocols.json` é o conteúdo canônico revisado manualmente;
@@ -25,7 +25,7 @@ Os PDFs originais não são distribuídos automaticamente. Quando a licença de 
 
 ## Como a guIA funciona
 
-O navegador envia a pergunta para `/api/chat`. O Vite encaminha a requisição para o serviço Python `server/assistant.py`, iniciado junto com o site. O Python carrega a base documental, inclui a pergunta e os últimos turnos da conversa em um prompt de escopo fechado e chama o endpoint OpenAI-compatible no servidor.
+O navegador envia a pergunta para `/api/chat`. O Vite encaminha a requisição para o serviço Python `backend/server/assistant.py`, iniciado junto com o site. O Python carrega a base documental, inclui a pergunta e os últimos turnos da conversa em um prompt de escopo fechado e chama o endpoint OpenAI-compatible no servidor.
 
 Isso é **grounding por contexto**, não treinamento permanente. A LLM recebe a base versionada durante a solicitação, mas não aprende automaticamente com as conversas. A guIA é instruída a não diagnosticar, prescrever medicamentos, informar doses ou responder fora dos cinco protocolos.
 
@@ -46,6 +46,7 @@ Pré-requisitos: Node.js, npm e Python 3 instalados.
 Instale as dependências JavaScript:
 
 ```bash
+cd frontend
 npm install
 ```
 
@@ -66,7 +67,8 @@ Depois, acesse o endereço exibido pelo Vite. O assistente Python ficará em `ht
 Para executar somente o assistente Python:
 
 ```bash
-npm run assistant
+cd backend
+python server/assistant.py
 ```
 
 Para gerar a versão de produção:
@@ -75,14 +77,14 @@ Para gerar a versão de produção:
 npm run build
 ```
 
-O comando de build executa o pipeline documental antes de compilar o front-end.
+O comando de build compila somente o front-end. O pipeline documental continua disponível separadamente com `npm run build:knowledge`.
 
 ## Configuração da API Gemini
 
-O projeto aceita uma chave do Google AI Studio por meio do endpoint OpenAI-compatible oficial do Gemini. Copie `.env.example` para `.env.local` e substitua o valor da chave:
+O projeto aceita uma chave do Google AI Studio por meio do endpoint OpenAI-compatible oficial do Gemini. Copie `backend/.env.example` para `backend/.env.local` e substitua o valor da chave:
 
 ```powershell
-Copy-Item .env.example .env.local
+Copy-Item backend/.env.example backend/.env.local
 ```
 
 No Windows, o arquivo `.env.local` deve conter:
@@ -93,25 +95,23 @@ GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 GUIAVITAL_MODEL=gemini-3.5-flash-lite
 ```
 
-Depois, execute `npm run dev`. O serviço Python carrega esse arquivo automaticamente. Nunca coloque a chave diretamente em `server/assistant.py`, no React ou no GitHub. O `.gitignore` já impede que `.env.local` seja versionado. A documentação oficial do endpoint está em [OpenAI compatibility — Gemini API](https://ai.google.dev/gemini-api/docs/openai).
+Depois, execute `npm run dev` dentro de `frontend/`. O serviço Python carrega esse arquivo automaticamente. Nunca coloque a chave diretamente em `backend/server/assistant.py`, no React ou no GitHub. O `.gitignore` já impede que `.env.local` seja versionado. A documentação oficial do endpoint está em [OpenAI compatibility — Gemini API](https://ai.google.dev/gemini-api/docs/openai).
 
 Também continuam aceitas as variáveis `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` para o backend gerenciado anterior. Sem nenhuma credencial, o endpoint retorna uma resposta local identificada internamente como `mode: local`.
 
-A porta do serviço Python pode ser alterada com `GUIAVITAL_ASSISTANT_PORT`. Se necessário, o proxy pode apontar para outro endereço usando `GUIAVITAL_ASSISTANT_URL`.
+A porta do serviço Python pode ser alterada com `PORT` ou `GUIAVITAL_ASSISTANT_PORT`. O frontend pode usar `VITE_API_URL` para apontar para um backend externo; no desenvolvimento, deixe o valor vazio para usar o proxy do Vite.
 
 ## Estrutura principal
 
 ```text
-knowledge_base/       # Fontes catalogadas e conteúdo documental revisado
+frontend/src/          # Interface, componentes, dados e estilos
+frontend/public/       # Assets públicos
+frontend/scripts/      # Inicialização conjunta dos serviços
+backend/server/        # Runtime Python da guIA
+backend/knowledge_base/# Fontes catalogadas e conteúdo documental revisado
 pipeline/              # Geração da base JSON
-server/assistant.py    # Runtime Python da guIA
-server/chat-api.ts    # Proxy Vite do endpoint /api/chat
-scripts/               # Inicialização conjunta dos serviços
-src/data/protocols.ts  # Dados usados pela interface e pelo quiz
-src/App.tsx            # Interface e interações principais
-src/styles.css         # Identidade visual e responsividade
 architecture.md        # Decisões de arquitetura
-a requirements.md      # Requisitos e limites do produto
+requirements.md        # Requisitos e limites do produto
 ```
 
 ## Segurança e limitações

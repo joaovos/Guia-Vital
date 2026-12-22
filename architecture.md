@@ -4,38 +4,37 @@
 
 ```text
 Guia Vital/
-├── knowledge_base/
-│   ├── sources.yaml                 # Catálogo de fontes, URLs e temas
-│   ├── protocols.json               # Conteúdo canônico revisado manualmente
-│   ├── knowledge-base.json          # Artefato gerado pelo pipeline
-│   └── reviewed/protocolos.md       # Síntese legível e auditável por tema
+├── frontend/
+│   ├── src/                         # Interface, componentes, dados e estilos
+│   ├── public/                      # Assets públicos
+│   ├── scripts/                     # Inicialização conjunta dos serviços
+│   ├── package.json
+│   └── vite.config.ts
+├── backend/
+│   ├── server/
+│   │   ├── assistant.py             # Serviço Python da guIA
+│   │   └── rag_engine.py           # Recuperação RAG local
+│   └── knowledge_base/
+│       ├── sources.yaml             # Catálogo de fontes, URLs e temas
+│       ├── protocols.json           # Conteúdo canônico revisado manualmente
+│       ├── knowledge-base.json      # Artefato gerado pelo pipeline
+│       └── reviewed/protocolos.md   # Síntese legível e auditável por tema
 ├── pipeline/
 │   └── build_knowledge_base.py      # Gera a base usada pelo assistente
-├── server/
-│   ├── assistant.py                 # Serviço Python da guIA
-│   └── chat-api.ts                  # Proxy Vite para /api/chat
-├── scripts/
-│   └── dev-with-python.mjs          # Inicia Python e Vite juntos
-├── src/
-│   ├── data/protocols.ts            # Dados usados pela interface e pelo quiz
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── styles.css
 ├── architecture.md
 ├── requirements.md
-├── package.json
-└── vite.config.ts
+└── README.md
 ```
 
 ## Arquitetura de execução
 
-O front-end continua sendo React + TypeScript + Vite. O comando `npm run dev` inicia dois processos locais: o servidor Python da guIA na porta 8001 e o Vite na porta 3000. O navegador chama `/api/chat` no mesmo host do Vite; o middleware encaminha o corpo da requisição para o serviço Python. Assim, o navegador não conhece as credenciais do modelo e o Python roda junto com o site durante o desenvolvimento.
+O front-end continua sendo React + TypeScript + Vite. O comando `npm run dev`, executado em `frontend/`, inicia dois processos locais: o servidor Python da guIA na porta 8001 e o Vite na porta 3000. O navegador chama `/api/chat` no mesmo host do Vite; o proxy encaminha a requisição para o serviço Python. Assim, o navegador não conhece as credenciais do modelo e o Python roda junto com o site durante o desenvolvimento.
 
-O serviço Python usa somente a biblioteca padrão. Ele carrega `knowledge_base/knowledge-base.json`, recebe a mensagem e os seis últimos turnos, monta o prompt com o contexto documentado e chama o endpoint OpenAI-compatible quando as credenciais gerenciadas estão disponíveis. Sem credenciais, retorna um fallback local limitado aos cinco protocolos e informa internamente `mode: local`.
+O serviço Python usa somente a biblioteca padrão. Ele carrega `backend/knowledge_base/reviewed/chunks_copilot.jsonl`, recebe a mensagem e os seis últimos turnos, monta o prompt com o contexto documentado e chama o endpoint OpenAI-compatible quando as credenciais gerenciadas estão disponíveis. Sem credenciais, retorna um fallback local limitado aos cinco protocolos e informa internamente `mode: local`.
 
 ## Pipeline documental
 
-A base foi separada do código da interface para facilitar a explicação acadêmica e a revisão profissional. `knowledge_base/protocols.json` contém o conteúdo canônico dos cinco temas, `sources.yaml` cataloga as fontes, e `pipeline/build_knowledge_base.py` gera o JSON consumido em runtime. O pipeline não baixa documentos automaticamente, não inventa conteúdo e não substitui a revisão humana.
+A base foi separada do código da interface para facilitar a explicação acadêmica e a revisão profissional. `backend/knowledge_base/protocols.json` contém o conteúdo canônico dos cinco temas, `sources.yaml` cataloga as fontes, e `pipeline/build_knowledge_base.py` gera o JSON consumido em runtime. O pipeline não baixa documentos automaticamente, não inventa conteúdo e não substitui a revisão humana.
 
 Os PDFs originais não são obrigatoriamente distribuídos no repositório público. Quando a licença de redistribuição não estiver clara, o projeto conserva a URL oficial, o localizador da página ou seção e uma síntese revisada. Isso mantém a rastreabilidade sem presumir direitos de redistribuição.
 

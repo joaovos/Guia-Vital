@@ -94,7 +94,8 @@ const CHAT_STORAGE_KEY = "guiavital-chat-messages";
 const TRUSTED_CONTACT_KEY = "guiavital-contact";
 const CONTACT_UPDATED_EVENT = "guiavital-contact-updated";
 const MAX_STORED_MESSAGES = 30;
-const MAX_INPUT_LENGTH = 1200;
+const MAX_INPUT_LENGTH = 4000;
+const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
@@ -877,7 +878,7 @@ export function GuiaChat({
         .slice(-6)
         .map((item) => ({
           role: item.role,
-          content: item.content.slice(0, 1200),
+          content: item.content.slice(0, 4000),
         }));
 
       const userMsg: ChatMessage = {
@@ -888,7 +889,7 @@ export function GuiaChat({
       setMessages((current) => [...current, userMsg]);
 
       try {
-        const response = await fetch("/api/chat", {
+        const response = await fetch(`${API_BASE}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message, protocolId, history }),

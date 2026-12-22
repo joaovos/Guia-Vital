@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 
 const pythonCommand = process.platform === "win32" ? "python" : "python3";
-const python = spawn(pythonCommand, ["server/assistant.py"], {
+const python = spawn(pythonCommand, ["../backend/server/assistant.py"], {
   stdio: "inherit",
   env: { ...process.env, GUIAVITAL_ASSISTANT_PORT: process.env.GUIAVITAL_ASSISTANT_PORT || "8001" },
   shell: process.platform === "win32",

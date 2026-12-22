@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_CHUNKS_PATH = BASE_DIR / "knowledge_base" / "reviewed" / "chunks_copilot.jsonl"
 
 SYSTEM_PROMPT = """Você é o assistente de primeiros socorros do Guia-Vital, voltado para público leigo no cotidiano e para profissionais/cuidadores em ambiente escolar.

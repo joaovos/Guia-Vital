@@ -16,7 +16,7 @@ Criar uma aplicação web educativa de primeiros socorros para leigos, com um mo
 - Chat conversacional da guIA com histórico visual, respostas geradas por LLM e opção de áudio.
 - Serviço Python executado junto com o Vite durante o desenvolvimento, mantendo a chamada da LLM no servidor.
 - Base documental versionada, com fontes, URLs, localizadores, sínteses revisadas e status de revisão.
-- Pipeline Python reproduzível para gerar o artefato `knowledge_base/knowledge-base.json`.
+- Pipeline Python reproduzível para gerar o artefato `backend/knowledge_base/knowledge-base.json`.
 
 ## Regras do chatbot
 
@@ -36,7 +36,7 @@ Criar uma aplicação web educativa de primeiros socorros para leigos, com um mo
 - MEC/UNIFAP;
 - Comitê Internacional da Cruz Vermelha.
 
-As fontes, URLs e localizadores usados por tema ficam em `knowledge_base/sources.yaml`, `knowledge_base/protocols.json` e `src/data/protocols.ts`.
+As fontes, URLs e localizadores usados por tema ficam em `backend/knowledge_base/sources.yaml`, `backend/knowledge_base/protocols.json` e `frontend/src/data/protocols.ts`.
 
 ## Segurança e revisão
 

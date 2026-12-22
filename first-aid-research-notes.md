@@ -26,7 +26,7 @@ Atualizado em 19 de dezembro de 2026 para a revisão do Quiz do GuIA Vital.
 
 ## Como as perguntas foram reescritas
 
-As perguntas não são transcrições literais das fontes. Elas foram redigidas para avaliar uma orientação explicitamente encontrada nas seções indicadas, com alternativas distratoras para o modo de estudo. Cada protocolo registra `sourceReference` e uma lista de `references` em `src/data/protocols.ts`.
+As perguntas não são transcrições literais das fontes. Elas foram redigidas para avaliar uma orientação explicitamente encontrada nas seções indicadas, com alternativas distratoras para o modo de estudo. Cada protocolo registra `sourceReference` e uma lista de `references` em `frontend/src/data/protocols.ts`.
 
 ## Limitações e revisão pendente
 

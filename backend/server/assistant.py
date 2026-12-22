@@ -22,6 +22,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 MAX_MESSAGE_LENGTH = 4000
 MAX_BODY_LENGTH = 32000
+ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
 
 _RETRIEVER: FirstAidRetriever | None = None
 
@@ -43,7 +44,11 @@ OUT_OF_SCOPE_REPLY = (
 
 def load_env_file() -> None:
     """Carrega variáveis simples de .env.local sem expor segredos no código."""
-    for path in (ROOT / ".env.local", ROOT / ".env"):
+    for path in (
+        ROOT / ".env.local",
+        ROOT / ".env",
+        ROOT.parent / ".env.local",
+    ):
         if not path.exists():
             continue
         for raw_line in path.read_text(encoding="utf-8").splitlines():
@@ -259,9 +264,26 @@ class AssistantHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        if self.path not in {"/", "/health"}:
+            self._send(404, {"error": "Rota não encontrada."})
+            return
+        self._send(200, {"status": "ok"})
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self) -> None:
         if self.path != "/api/chat":
@@ -311,9 +333,11 @@ class AssistantHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global ALLOWED_ORIGIN
     load_env_file()
-    host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "127.0.0.1")
-    port = int(os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
+    ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
+    host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "0.0.0.0")
+    port = int(os.getenv("PORT") or os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
     retriever = get_retriever()
     print(f"[assistant] Base RAG carregada: {len(retriever.chunks)} chunks.", flush=True)
     server = ThreadingHTTPServer((host, port), AssistantHandler)

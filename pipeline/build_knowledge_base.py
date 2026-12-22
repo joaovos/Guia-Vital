@@ -10,7 +10,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / "backend"
 SOURCE = ROOT / "knowledge_base" / "protocols.json"
 OUTPUT = ROOT / "knowledge_base" / "knowledge-base.json"
 

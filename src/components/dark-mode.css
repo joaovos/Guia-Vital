@@ -1,0 +1,620 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e4f0f1;
+  --line: #234046;
+  --teal: #1d8da1;
+  --teal-dark: #13616f;
+  --teal-soft: rgba(29, 141, 161, 0.18);
+  --coral-soft: rgba(226, 102, 92, 0.18);
+  --gold-soft: rgba(217, 163, 62, 0.18);
+  --shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-shell {
+  background: #0d181b;
+  color: #e4f0f1;
+}
+
+/* Cabeçalho e rodapé */
+html[data-theme="dark"] .site-header {
+  background: rgba(13, 24, 27, 0.92);
+  border-bottom-color: #20393f;
+}
+
+html[data-theme="dark"] .brand,
+html[data-theme="dark"] .main-nav a,
+html[data-theme="dark"] .main-nav button {
+  color: #d7e9eb;
+}
+
+html[data-theme="dark"] .main-nav a:hover,
+html[data-theme="dark"] .main-nav button:hover {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .header-theme-btn,
+html[data-theme="dark"] .header-progress,
+html[data-theme="dark"] .header-auth-btn,
+html[data-theme="dark"] .header-account {
+  background: #14262b;
+  border-color: #28484f;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .header-theme-btn:hover,
+html[data-theme="dark"] .header-progress:hover,
+html[data-theme="dark"] .header-auth-btn:hover,
+html[data-theme="dark"] .header-account:hover {
+  background: #1a3339;
+  border-color: #3a7c88;
+}
+
+html[data-theme="dark"] .header-help {
+  background: #281b1c;
+  border-color: #5b2f31;
+  color: #ffb8b1;
+}
+
+html[data-theme="dark"] .site-footer {
+  background: #0a1315;
+  border-top-color: #1f363c;
+  color: #9ab3b6;
+}
+
+/* Hero e Carrossel */
+html[data-theme="dark"] .hero {
+  background: radial-gradient(circle at top right, #132d33 0%, #0d181b 60%);
+}
+
+html[data-theme="dark"] .hero-copy h1 {
+  color: #eef7f8;
+}
+
+html[data-theme="dark"] .hero-copy h1 span {
+  color: #5cc9da;
+}
+
+html[data-theme="dark"] .hero-copy p,
+html[data-theme="dark"] .trust-row {
+  color: #a3bcc0;
+}
+
+html[data-theme="dark"] .cta-quiet {
+  background: #14262b;
+  color: #d6eef1;
+  border-color: #2a4a52;
+}
+
+html[data-theme="dark"] .cta-quiet:hover {
+  background: #1a3238;
+}
+
+html[data-theme="dark"] .hero-carousel {
+  background: #132226;
+  border-color: #244047;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .hero-carousel-heading strong,
+html[data-theme="dark"] .hero-slide-card strong {
+  color: #eaf5f6;
+}
+
+html[data-theme="dark"] .hero-carousel-heading small,
+html[data-theme="dark"] .hero-slide-card p {
+  color: #9db6ba;
+}
+
+html[data-theme="dark"] .hero-carousel-count {
+  background: #1b3238;
+  color: #8adbe8;
+}
+
+html[data-theme="dark"] .hero-slide-card {
+  background: linear-gradient(155deg, #182c31 0%, #132529 100%);
+  border-color: #27474f;
+}
+
+html[data-theme="dark"] .hero-slide-number {
+  color: #5cc9da;
+}
+
+html[data-theme="dark"] .hero-slide-icon.teal {
+  color: #79d8e7;
+}
+
+html[data-theme="dark"] .hero-slide-icon.coral {
+  color: #ffa299;
+}
+
+html[data-theme="dark"] .hero-slide-icon.gold {
+  color: #f3c86f;
+}
+
+html[data-theme="dark"] .hero-carousel-dot {
+  background: #2f4f56;
+}
+
+html[data-theme="dark"] .hero-carousel-btn {
+  background: #182c31;
+  border-color: #2a4a52;
+  color: #a4dce5;
+}
+
+html[data-theme="dark"] .hero-carousel-btn:hover {
+  background: #1e3a41;
+  border-color: #4aa6b6;
+}
+
+/* Workspace, Protocolos e Barra Lateral */
+html[data-theme="dark"] .workspace-section {
+  background: #0f1c20;
+}
+
+html[data-theme="dark"] .area-heading h3,
+html[data-theme="dark"] .area-heading h2,
+html[data-theme="dark"] .selected-protocol h3,
+html[data-theme="dark"] .protocol-copy strong,
+html[data-theme="dark"] .guia-launch-card h3,
+html[data-theme="dark"] .progress-card strong,
+html[data-theme="dark"] .safety-section h2 {
+  color: #edf6f7;
+}
+
+html[data-theme="dark"] .area-heading p,
+html[data-theme="dark"] .selected-protocol p,
+html[data-theme="dark"] .protocol-copy small,
+html[data-theme="dark"] .protocol-copy em,
+html[data-theme="dark"] .guia-launch-desc,
+html[data-theme="dark"] .guia-launch-note,
+html[data-theme="dark"] .guia-context-label,
+html[data-theme="dark"] .progress-card p,
+html[data-theme="dark"] .safety-section p,
+html[data-theme="dark"] .source-line,
+html[data-theme="dark"] .voice-heading small {
+  color: #9db6ba;
+}
+
+html[data-theme="dark"] .result-count,
+html[data-theme="dark"] .selected-label,
+html[data-theme="dark"] .section-kicker {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .protocol-card,
+html[data-theme="dark"] .selected-protocol,
+html[data-theme="dark"] .guia-launch-card,
+html[data-theme="dark"] .progress-card,
+html[data-theme="dark"] .safety-section {
+  background: #132226;
+  border-color: #234046;
+}
+
+html[data-theme="dark"] .protocol-card:hover {
+  background: #182c31;
+  border-color: #367885;
+}
+
+html[data-theme="dark"] .step-row {
+  background: #17292e;
+  border-color: #254349;
+}
+
+html[data-theme="dark"] .step-row span {
+  background: #1d3c43;
+  color: #79d8e7;
+}
+
+html[data-theme="dark"] .step-row p {
+  color: #d8e9eb;
+}
+
+html[data-theme="dark"] .avoid-callout {
+  background: #2b1a1b;
+  border-color: #5b2f31;
+  color: #ffcfc9;
+}
+
+html[data-theme="dark"] .avoid-callout p {
+  color: #f3c1bc;
+}
+
+html[data-theme="dark"] .voice-box {
+  background: #17292e;
+  border-color: #254349;
+}
+
+html[data-theme="dark"] .voice-heading strong {
+  color: #e9f5f6;
+}
+
+html[data-theme="dark"] .voice-btn {
+  background: #132226;
+  border-color: #2a4c54;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .voice-btn.primary,
+html[data-theme="dark"] .voice-btn.resume {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .voice-status-paused {
+  color: #f3c86f;
+}
+
+html[data-theme="dark"] .study-quiz-cta {
+  background: #172c31;
+  border-color: #294e56;
+}
+
+html[data-theme="dark"] .study-quiz-cta strong {
+  color: #eaf5f6;
+}
+
+html[data-theme="dark"] .guia-context-pill,
+html[data-theme="dark"] .guia-launch-chips button {
+  background: #172b30;
+  border-color: #2a4b52;
+  color: #c2e6ec;
+}
+
+html[data-theme="dark"] .guia-context-pill.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .guia-context-pill.emergency.active {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .progress-track,
+html[data-theme="dark"] .summary-progress {
+  background: #1f373d;
+}
+
+html[data-theme="dark"] .text-button,
+html[data-theme="dark"] .back-link,
+html[data-theme="dark"] .source-inline-link,
+html[data-theme="dark"] .footer-link-btn,
+html[data-theme="dark"] .quiz-hint-inline-btn {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .study-banner {
+  background: #13282d;
+  border-color: #24454c;
+}
+
+html[data-theme="dark"] .study-banner h2,
+html[data-theme="dark"] .study-stat p strong,
+html[data-theme="dark"] .stat-ring strong {
+  color: #eef7f8;
+}
+
+html[data-theme="dark"] .study-banner p,
+html[data-theme="dark"] .study-stat p,
+html[data-theme="dark"] .stat-ring span {
+  color: #a3bcc0;
+}
+
+/* Autenticação */
+html[data-theme="dark"] .auth-card {
+  background: #132226;
+  border-color: #234046;
+}
+
+html[data-theme="dark"] .auth-tabs {
+  background: #0f1b1e;
+}
+
+html[data-theme="dark"] .auth-tabs button {
+  color: #93aeb2;
+}
+
+html[data-theme="dark"] .auth-tabs button.active {
+  background: #1c3339;
+  color: #eaf6f8;
+}
+
+html[data-theme="dark"] .auth-card-heading h2,
+html[data-theme="dark"] .auth-field label {
+  color: #e9f4f5;
+}
+
+html[data-theme="dark"] .auth-input-wrap {
+  background: #0e191c;
+  border-color: #2a4950;
+  color: #84a5aa;
+}
+
+html[data-theme="dark"] .auth-input-wrap:focus-within {
+  background: #112024;
+  border-color: #3da8ba;
+}
+
+html[data-theme="dark"] .auth-input-wrap input {
+  color: #edf6f7;
+}
+
+html[data-theme="dark"] .auth-input-wrap input::placeholder {
+  color: #6d898e;
+}
+
+html[data-theme="dark"] .auth-password-meter {
+  background: #0f1d20;
+  border-color: #234046;
+}
+
+html[data-theme="dark"] .auth-strength-top,
+html[data-theme="dark"] .auth-rules-list li,
+html[data-theme="dark"] .auth-section-note,
+html[data-theme="dark"] .auth-switch,
+html[data-theme="dark"] .auth-local-note {
+  color: #9cb5b9;
+}
+
+html[data-theme="dark"] .auth-rules-list li.met {
+  color: #6ee2ab;
+}
+
+html[data-theme="dark"] .auth-alert {
+  background: #2b191a;
+  border-color: #5c3133;
+  color: #ffbcb5;
+}
+
+html[data-theme="dark"] .auth-field-error {
+  color: #ffa69e;
+}
+
+html[data-theme="dark"] .auth-field-ok {
+  color: #6ee2ab;
+}
+
+html[data-theme="dark"] .auth-divider {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .auth-divider::before,
+html[data-theme="dark"] .auth-divider::after {
+  background: #254349;
+}
+
+html[data-theme="dark"] .auth-switch button {
+  color: #6ad3e4;
+}
+
+/* Progresso */
+html[data-theme="dark"] .progress-page-top h1,
+html[data-theme="dark"] .account-banner-info strong,
+html[data-theme="dark"] .summary-card strong,
+html[data-theme="dark"] .study-list-row strong,
+html[data-theme="dark"] .contact-card h2 {
+  color: #ecf6f7;
+}
+
+html[data-theme="dark"] .progress-page-top p,
+html[data-theme="dark"] .account-banner-info small,
+html[data-theme="dark"] .summary-card small,
+html[data-theme="dark"] .summary-card p,
+html[data-theme="dark"] .study-list-row small,
+html[data-theme="dark"] .contact-card p,
+html[data-theme="dark"] .privacy-note,
+html[data-theme="dark"] .progress-note p {
+  color: #9db6ba;
+}
+
+html[data-theme="dark"] .account-banner,
+html[data-theme="dark"] .summary-card,
+html[data-theme="dark"] .study-list-card,
+html[data-theme="dark"] .contact-card,
+html[data-theme="dark"] .progress-note {
+  background: #132226;
+  border-color: #234046;
+}
+
+html[data-theme="dark"] .account-banner.guest {
+  background: #142a2f;
+  border-color: #26515a;
+}
+
+html[data-theme="dark"] .account-btn-quiet {
+  background: #172b30;
+  border-color: #2c5158;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .study-list-row {
+  border-color: #213c42;
+}
+
+html[data-theme="dark"] .study-list-row button {
+  background: #182e33;
+  border-color: #2a4c53;
+  color: #a9e2ec;
+}
+
+html[data-theme="dark"] .contact-card label {
+  color: #dceced;
+}
+
+html[data-theme="dark"] .contact-card input {
+  background: #0e191c;
+  border-color: #2a4950;
+  color: #edf6f7;
+}
+
+/* Quiz */
+html[data-theme="dark"] .quiz-page-top h1,
+html[data-theme="dark"] .quiz-topic strong,
+html[data-theme="dark"] .quiz-stage-card h2,
+html[data-theme="dark"] .quiz-score-ring strong {
+  color: #eef7f8;
+}
+
+html[data-theme="dark"] .quiz-page-top p,
+html[data-theme="dark"] .quiz-progress-meta,
+html[data-theme="dark"] .quiz-nav-hint,
+html[data-theme="dark"] .quiz-result-box > p,
+html[data-theme="dark"] .quiz-score-ring span,
+html[data-theme="dark"] .guia-explanation small {
+  color: #9db6ba;
+}
+
+html[data-theme="dark"] .quiz-stage-card {
+  background: #132226;
+  border-color: #234046;
+}
+
+html[data-theme="dark"] .quiz-progress-bar {
+  background: #1e353b;
+}
+
+html[data-theme="dark"] .quiz-step-dot {
+  background: #172b30;
+  border-color: #2a4b52;
+  color: #a9c4c8;
+}
+
+html[data-theme="dark"] .quiz-step-dot.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .quiz-step-dot.correct {
+  background: #173628;
+  border-color: #3e8f67;
+  color: #82e8b4;
+}
+
+html[data-theme="dark"] .quiz-step-dot.wrong {
+  background: #361b1c;
+  border-color: #9d4b46;
+  color: #ffaaa2;
+}
+
+html[data-theme="dark"] .quiz-page-options button {
+  background: #16282c;
+  border-color: #26444b;
+  color: #e4f0f1;
+}
+
+html[data-theme="dark"] .quiz-page-options button:hover:not(:disabled) {
+  background: #1c3439;
+  border-color: #3d8e9d;
+}
+
+html[data-theme="dark"] .quiz-page-options button.correct,
+html[data-theme="dark"] .quiz-page-options button.correct-hint {
+  background: #143224;
+  border-color: #3f936a;
+  color: #a3f1ca;
+}
+
+html[data-theme="dark"] .quiz-page-options button.wrong {
+  background: #341a1b;
+  border-color: #b4544e;
+  color: #ffbfb9;
+}
+
+html[data-theme="dark"] .guia-explanation {
+  background: #162a2e;
+  border-color: #274a52;
+  color: #dfecee;
+}
+
+html[data-theme="dark"] .guia-explanation.positive {
+  background: #132c22;
+  border-color: #2d6a4f;
+}
+
+html[data-theme="dark"] .quiz-nav-row {
+  border-top-color: #223e44;
+}
+
+html[data-theme="dark"] .quiz-nav-btn,
+html[data-theme="dark"] .quiz-ask-ai-btn,
+html[data-theme="dark"] .quiz-review-list li.quiz-review-row .quiz-review-ask {
+  background: #172b30;
+  border-color: #2a4d55;
+  color: #b6e5ec;
+}
+
+html[data-theme="dark"] .quiz-nav-btn.primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .quiz-review-list li button.quiz-review-main {
+  background: #16282c;
+  border-color: #25434a;
+  color: #e4f0f1;
+}
+
+/* Página de Fontes */
+html[data-theme="dark"] .sources-page-top h1,
+html[data-theme="dark"] .source-card h2,
+html[data-theme="dark"] .sources-how-card strong {
+  color: #eef7f8;
+}
+
+html[data-theme="dark"] .sources-page-top p,
+html[data-theme="dark"] .source-desc,
+html[data-theme="dark"] .source-category,
+html[data-theme="dark"] .sources-how-card p {
+  color: #9db6ba;
+}
+
+html[data-theme="dark"] .source-card,
+html[data-theme="dark"] .sources-how-card {
+  background: #132226;
+  border-color: #234046;
+}
+
+html[data-theme="dark"] .source-org {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .source-topics-box {
+  background: #0f1d20;
+  border-color: #223e44;
+}
+
+html[data-theme="dark"] .source-topics-box strong {
+  color: #7bd6e5;
+}
+
+html[data-theme="dark"] .source-topics-box li {
+  color: #c2d7da;
+}
+
+html[data-theme="dark"] .source-link-pending {
+  background: #102024;
+  border-color: #2b4c53;
+  color: #9ab3b6;
+}
+
+html[data-theme="dark"] .source-priority-badge.teal {
+  color: #79d8e7;
+}
+
+html[data-theme="dark"] .source-priority-badge.gold {
+  color: #f3c86f;
+}
+
+/* Toast no modo escuro */
+html[data-theme="dark"] .toast {
+  background: #18343a;
+  color: #effafa;
+  border: 1px solid #2e606b;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}

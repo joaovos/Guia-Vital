@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { protocols, type Protocol } from "./data/protocols";
 import { getQuizQuestions } from "./data/quizQuestions";
+import {
+  buildQuizDoubtPrompt,
+  buildQuizHintPrompt,
+  buildQuizSummaryPrompt,
+  buildSituationPrompt,
+  type ChatAudience,
+  type ChatEnvironment,
+  type ChatSituation,
+} from "./utils/quizChat";
 import { GuiaChat, type PendingPrompt } from "./components/GuiaChat";
 import { AuthPage, type AuthMode } from "./components/AuthPage";
 import { SourcesPage } from "./components/SourcesPage";
@@ -24,16 +33,43 @@ import "./components/auth.css";
 import "./components/hero-carousel.css";
 import "./components/sources-page.css";
 import "./components/quiz-page.css";
+import "./components/ui-fixes.css";
+import "./components/dark-mode.css";
 
 type View = "home" | "progress" | "quiz" | "auth" | "sources";
-type IconName = "arrow" | "back" | "book" | "brain" | "chart" | "check" | "chevron" | "clock" | "emergency" | "headset" | "pause" | "phone" | "play" | "save" | "stop" | "user" | "volume";
+type Theme = "light" | "dark";
+type SpeechStatus = "idle" | "playing" | "paused";
+type IconName =
+  | "arrow"
+  | "back"
+  | "book"
+  | "brain"
+  | "chart"
+  | "check"
+  | "chevron"
+  | "clock"
+  | "emergency"
+  | "headset"
+  | "message"
+  | "moon"
+  | "pause"
+  | "phone"
+  | "play"
+  | "rotate"
+  | "save"
+  | "stop"
+  | "sun"
+  | "user"
+  | "volume";
 
 const GUEST_PROGRESS_KEY = "guiavital-progress";
+const THEME_STORAGE_KEY = "guiavital-theme";
 
-const SIDEBAR_QUICK_PROMPTS = [
-  "Engasgo em bebê",
-  "Queimadura na escola",
-  "Adulto não respira",
+const SIDEBAR_QUICK_TOPICS = [
+  "Engasgo",
+  "Queimadura",
+  "Não respira",
+  "Convulsão",
 ];
 
 const HELP_SLIDES: {
@@ -66,6 +102,17 @@ const HELP_SLIDES: {
   },
 ];
 
+function getInitialTheme(): Theme {
+  if (typeof window === "undefined") return "light";
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 function loadGuestProgress(): string[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(GUEST_PROGRESS_KEY) || "[]");
@@ -88,11 +135,15 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     emergency: <><path d="M12 3 4.5 6v5.5c0 4.4 3 7.8 7.5 9.5 4.5-1.7 7.5-5.1 7.5-9.5V6z" /><path d="M12 8v5" /><path d="M12 16.5h.01" /></>,
     headset: <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 1 1 1z" /><path d="M17 19c-.8 1.2-2.1 2-3.5 2H12" /></>,
+    message: <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z" />,
+    moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
     pause: <><path d="M8 5v14M16 5v14" /></>,
     phone: <><path d="M6.5 4h3l1.5 4-2 1.5a13 13 0 0 0 5.5 5.5l1.5-2 4 1.5v3c0 1-1 2-3 2C10.4 19.5 4.5 13.6 4.5 7c0-2 1-3 2-3Z" /></>,
     play: <path d="m9 5 10 7-10 7z" fill="currentColor" stroke="none" />,
+    rotate: <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>,
     save: <><path d="M5 4h12l2 2v14H5z" /><path d="M8 4v6h8V4M8 20v-6h8v6" /></>,
     stop: <rect x="6" y="6" width="12" height="12" rx="1" />,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></>,
     user: <><circle cx="12" cy="8" r="3" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
     volume: <><path d="M4 10v4h3l4 3V7l-4 3z" /><path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10" /></>,
   };
@@ -274,12 +325,138 @@ function ProtocolCard({ protocol, onSelect }: { protocol: Protocol; onSelect: (p
 }
 
 function VoiceControls({ protocol }: { protocol: Protocol }) {
-  const [speaking, setSpeaking] = useState(false);
+  const [status, setStatus] = useState<SpeechStatus>("idle");
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const supported = typeof window !== "undefined" && "speechSynthesis" in window;
-  const speak = () => { if (!supported) return; window.speechSynthesis.cancel(); const text = `Protocolo de ${protocol.title}. ${protocol.steps.map((step, index) => `Passo ${index + 1}: ${step}`).join(" ")}`; const utterance = new SpeechSynthesisUtterance(text); utterance.lang = "pt-BR"; utterance.rate = 0.92; utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); window.speechSynthesis.speak(utterance); };
-  const pause = () => { if (!supported) return; if (window.speechSynthesis.paused) window.speechSynthesis.resume(); else window.speechSynthesis.pause(); };
-  const stop = () => { if (!supported) return; window.speechSynthesis.cancel(); setSpeaking(false); };
-  return <div className="voice-box"><div className="voice-heading"><span className="voice-dot"><Icon name="volume" size={16} /></span><span><strong>Ouvir instruções</strong><small>{supported ? "Áudio em português brasileiro" : "Voz não disponível neste navegador"}</small></span></div><div className="voice-actions"><button className="voice-btn primary" onClick={speak} disabled={!supported}><Icon name={speaking ? "volume" : "play"} size={15} /> {speaking ? "Reproduzindo" : "Iniciar"}</button><button className="voice-btn" onClick={pause} disabled={!supported}><Icon name="pause" size={15} /> Pausar</button><button className="voice-btn" onClick={stop} disabled={!supported}><Icon name="stop" size={15} /> Parar</button></div></div>;
+
+  const cancelSpeech = useCallback(() => {
+    utteranceRef.current = null;
+    if (supported) window.speechSynthesis.cancel();
+    setStatus("idle");
+  }, [supported]);
+
+  useEffect(() => {
+    cancelSpeech();
+    return () => {
+      utteranceRef.current = null;
+      if (supported) window.speechSynthesis.cancel();
+    };
+  }, [protocol.id, supported, cancelSpeech]);
+
+  const speak = () => {
+    if (!supported) return;
+    utteranceRef.current = null;
+    window.speechSynthesis.cancel();
+    const text = `Protocolo de ${protocol.title}. ${protocol.steps
+      .map((step, index) => `Passo ${index + 1}: ${step}`)
+      .join(" ")}`;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "pt-BR";
+    utterance.rate = 0.92;
+    utterance.onstart = () => {
+      if (utteranceRef.current === utterance) setStatus("playing");
+    };
+    utterance.onpause = () => {
+      if (utteranceRef.current === utterance) setStatus("paused");
+    };
+    utterance.onresume = () => {
+      if (utteranceRef.current === utterance) setStatus("playing");
+    };
+    utterance.onend = () => {
+      if (utteranceRef.current === utterance) {
+        utteranceRef.current = null;
+        setStatus("idle");
+      }
+    };
+    utterance.onerror = () => {
+      if (utteranceRef.current === utterance) {
+        utteranceRef.current = null;
+        setStatus("idle");
+      }
+    };
+    utteranceRef.current = utterance;
+    setStatus("playing");
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const pause = () => {
+    if (!supported || status !== "playing") return;
+    window.speechSynthesis.pause();
+    setStatus("paused");
+  };
+
+  const resume = () => {
+    if (!supported || status !== "paused") return;
+    window.speechSynthesis.resume();
+    setStatus("playing");
+  };
+
+  const statusText = !supported
+    ? "Voz não disponível neste navegador"
+    : status === "playing"
+      ? `Reproduzindo: ${protocol.title}`
+      : status === "paused"
+        ? "Áudio pausado — clique em Retomar"
+        : "Áudio em português brasileiro";
+
+  return (
+    <div className="voice-box">
+      <div className="voice-heading">
+        <span className="voice-dot">
+          <Icon name="volume" size={16} />
+        </span>
+        <span>
+          <strong>Ouvir instruções</strong>
+          <small className={status === "paused" ? "voice-status-paused" : ""}>
+            {statusText}
+          </small>
+        </span>
+      </div>
+      <div className="voice-actions">
+        {status === "paused" ? (
+          <>
+            <button type="button" className="voice-btn resume" onClick={resume}>
+              <Icon name="play" size={15} /> Retomar
+            </button>
+            <button type="button" className="voice-btn" onClick={speak}>
+              <Icon name="rotate" size={15} /> Reiniciar
+            </button>
+            <button type="button" className="voice-btn" onClick={cancelSpeech}>
+              <Icon name="stop" size={15} /> Parar
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="voice-btn primary"
+              onClick={speak}
+              disabled={!supported}
+            >
+              <Icon name={status === "playing" ? "volume" : "play"} size={15} />{" "}
+              {status === "playing" ? "Reiniciar" : "Iniciar"}
+            </button>
+            <button
+              type="button"
+              className="voice-btn"
+              onClick={pause}
+              disabled={!supported || status !== "playing"}
+            >
+              <Icon name="pause" size={15} /> Pausar
+            </button>
+            <button
+              type="button"
+              className="voice-btn"
+              onClick={cancelSpeech}
+              disabled={!supported || status === "idle"}
+            >
+              <Icon name="stop" size={15} /> Parar
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function QuizPage({
@@ -288,6 +465,7 @@ function QuizPage({
   onMarkComplete,
   onSelectTopic,
   onOpenSources,
+  onAskAI,
   onBack,
 }: {
   protocol: Protocol;
@@ -295,6 +473,7 @@ function QuizPage({
   onMarkComplete: () => void;
   onSelectTopic: (protocol: Protocol) => void;
   onOpenSources: () => void;
+  onAskAI: (prompt: string) => void;
   onBack: () => void;
 }) {
   const questions = useMemo(() => getQuizQuestions(protocol), [protocol]);
@@ -336,8 +515,8 @@ function QuizPage({
     scorePercent === 100
       ? "Excelente! Você acertou todas as questões deste tema."
       : scorePercent >= 60
-        ? "Bom trabalho! Vale revisar os pontos errados abaixo para fixar o conteúdo."
-        : "Sem problema — revise as explicações de cada questão e tente novamente.";
+        ? "Bom trabalho! Vale revisar os pontos errados abaixo ou tirar dúvidas com a guIA."
+        : "Sem problema — revise as explicações de cada questão ou peça ajuda à guIA.";
 
   return (
     <main className="quiz-page">
@@ -374,9 +553,7 @@ function QuizPage({
               <strong>{protocol.title}</strong>
             </div>
             <span className="quiz-counter">
-              {showSummary
-                ? "Resultado final"
-                : `${step + 1} de ${total}`}
+              {showSummary ? "Resultado final" : `${step + 1} de ${total}`}
             </span>
           </div>
 
@@ -437,11 +614,13 @@ function QuizPage({
 
               <ul className="quiz-review-list">
                 {questions.map((q, index) => {
-                  const ok = answers[index] === q.answer;
+                  const userAns = answers[index];
+                  const ok = userAns === q.answer;
                   return (
-                    <li key={q.question}>
+                    <li key={q.question} className="quiz-review-row">
                       <button
                         type="button"
+                        className="quiz-review-main"
                         onClick={() => {
                           setShowSummary(false);
                           setStep(index);
@@ -453,6 +632,19 @@ function QuizPage({
                         <span className="quiz-review-text">{q.question}</span>
                         <Icon name={ok ? "check" : "emergency"} size={16} />
                       </button>
+                      {userAns !== undefined && (
+                        <button
+                          type="button"
+                          className="quiz-review-ask"
+                          onClick={() =>
+                            onAskAI(
+                              buildQuizDoubtPrompt(protocol, q, index, total, userAns),
+                            )
+                          }
+                        >
+                          <Icon name="message" size={14} /> Perguntar
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -465,6 +657,18 @@ function QuizPage({
                   onClick={handleRestart}
                 >
                   Refazer quiz
+                </button>
+                <button
+                  type="button"
+                  className="quiz-nav-btn"
+                  onClick={() =>
+                    onAskAI(buildQuizSummaryPrompt(protocol, questions, answers))
+                  }
+                >
+                  <Icon name="headset" size={16} />{" "}
+                  {correctCount === total
+                    ? "Revisar pontos-chave com a guIA"
+                    : "Revisar erros com a guIA"}
                 </button>
                 <button
                   type="button"
@@ -528,6 +732,28 @@ function QuizPage({
                     <small>
                       Explicação educativa baseada nos manuais de referência.
                     </small>
+                    <div>
+                      <button
+                        type="button"
+                        className="quiz-ask-ai-btn"
+                        onClick={() =>
+                          onAskAI(
+                            buildQuizDoubtPrompt(
+                              protocol,
+                              currentQuestion,
+                              step,
+                              total,
+                              selectedAnswer,
+                            ),
+                          )
+                        }
+                      >
+                        <Icon name="message" size={14} />{" "}
+                        {isCorrect
+                          ? "Aprofundar esta questão com a guIA"
+                          : "Tirar dúvida com a guIA sobre esta questão"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -543,9 +769,17 @@ function QuizPage({
                 </button>
 
                 {!answered && (
-                  <span className="quiz-nav-hint">
-                    Escolha uma alternativa para continuar
-                  </span>
+                  <button
+                    type="button"
+                    className="quiz-hint-inline-btn"
+                    onClick={() =>
+                      onAskAI(
+                        buildQuizHintPrompt(protocol, currentQuestion, step, total),
+                      )
+                    }
+                  >
+                    <Icon name="headset" size={14} /> Pedir dica sem ver a resposta
+                  </button>
                 )}
 
                 {step < total - 1 ? (
@@ -824,12 +1058,16 @@ function ProgressPage({
 }
 
 function App() {
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getCurrentUser());
   const [view, setView] = useState<View>("home");
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [selected, setSelected] = useState<Protocol>(protocols[0]);
   const [chatOpen, setChatOpen] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<PendingPrompt | null>(null);
+  const [chatSituation, setChatSituation] = useState<ChatSituation>("emergencia");
+  const [chatEnvironment, setChatEnvironment] = useState<ChatEnvironment>("casa");
+  const [chatAudience, setChatAudience] = useState<ChatAudience>("adulto");
   const [completed, setCompleted] = useState<string[]>(() => {
     const user = getCurrentUser();
     return user ? user.completed : loadGuestProgress();
@@ -841,6 +1079,16 @@ function App() {
   const [toastMessage, setToastMessage] = useState("");
   const [contactError, setContactError] = useState("");
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignora erro caso storage esteja bloqueado.
+    }
+  }, [theme]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -894,6 +1142,15 @@ function App() {
   const openChatWithPrompt = (text: string) => {
     setChatOpen(true);
     setPendingPrompt({ id: Date.now(), text });
+  };
+  const openContextualTopic = (topic: string) => {
+    openChatWithPrompt(
+      buildSituationPrompt(topic, {
+        situation: chatSituation,
+        environment: chatEnvironment,
+        audience: chatAudience,
+      }),
+    );
   };
   const handlePromptConsumed = useCallback(() => {
     setPendingPrompt(null);
@@ -1122,20 +1379,88 @@ function App() {
               <div className="guia-launch-top">
                 <div>
                   <span className="section-kicker">Assistente guIA</span>
-                  <h3>Converse em tela ampla</h3>
+                  <h3>Converse por situação</h3>
                 </div>
                 <div className="guia-launch-avatar">G</div>
               </div>
               <p className="guia-launch-desc">
-                Abra o chat flutuante (ou expanda para tela cheia) para consultar
-                orientações com fontes recolhíveis dos manuais SAMU 192 e MEC/UNIFAP.
+                Defina o contexto antes de perguntar para a guIA diferenciar
+                emergência real, estudo, ambiente e faixa etária.
               </p>
+
+              <div className="guia-context-box" aria-label="Contexto para a assistente guIA">
+                <div className="guia-context-row">
+                  <span className="guia-context-label">Situação</span>
+                  <div className="guia-context-pills">
+                    <button
+                      type="button"
+                      className={`guia-context-pill emergency ${chatSituation === "emergencia" ? "active" : ""}`}
+                      onClick={() => setChatSituation("emergencia")}
+                    >
+                      Emergência
+                    </button>
+                    <button
+                      type="button"
+                      className={`guia-context-pill ${chatSituation === "estudo" ? "active" : ""}`}
+                      onClick={() => setChatSituation("estudo")}
+                    >
+                      Estudo
+                    </button>
+                  </div>
+                </div>
+                <div className="guia-context-row">
+                  <span className="guia-context-label">Ambiente</span>
+                  <div className="guia-context-pills">
+                    <button
+                      type="button"
+                      className={`guia-context-pill ${chatEnvironment === "casa" ? "active" : ""}`}
+                      onClick={() => setChatEnvironment("casa")}
+                    >
+                      Casa
+                    </button>
+                    <button
+                      type="button"
+                      className={`guia-context-pill ${chatEnvironment === "escola" ? "active" : ""}`}
+                      onClick={() => setChatEnvironment("escola")}
+                    >
+                      Escola
+                    </button>
+                  </div>
+                </div>
+                <div className="guia-context-row">
+                  <span className="guia-context-label">Público</span>
+                  <div className="guia-context-pills">
+                    <button
+                      type="button"
+                      className={`guia-context-pill ${chatAudience === "adulto" ? "active" : ""}`}
+                      onClick={() => setChatAudience("adulto")}
+                    >
+                      Adulto
+                    </button>
+                    <button
+                      type="button"
+                      className={`guia-context-pill ${chatAudience === "crianca" ? "active" : ""}`}
+                      onClick={() => setChatAudience("crianca")}
+                    >
+                      Criança
+                    </button>
+                    <button
+                      type="button"
+                      className={`guia-context-pill ${chatAudience === "bebe" ? "active" : ""}`}
+                      onClick={() => setChatAudience("bebe")}
+                    >
+                      Bebê
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="guia-launch-chips">
-                {SIDEBAR_QUICK_PROMPTS.map((item) => (
+                {SIDEBAR_QUICK_TOPICS.map((item) => (
                   <button
                     type="button"
                     key={item}
-                    onClick={() => openChatWithPrompt(item)}
+                    onClick={() => openContextualTopic(item)}
                   >
                     {item}
                   </button>
@@ -1252,6 +1577,16 @@ function App() {
             </button>
           </nav>
           <div className="header-actions">
+            <button
+              type="button"
+              className="header-theme-btn"
+              onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+              aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Modo claro" : "Modo escuro"}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            </button>
             <button className="header-progress" onClick={openProgress}>
               <Icon name="chart" size={15} /> Progresso
             </button>
@@ -1323,6 +1658,7 @@ function App() {
           onMarkComplete={() => markComplete(selected.id)}
           onSelectTopic={openQuiz}
           onOpenSources={openSources}
+          onAskAI={openChatWithPrompt}
           onBack={goHome}
         />
       ) : (

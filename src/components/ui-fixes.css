@@ -1,0 +1,233 @@
+
+.toast {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+  animation: guiavital-toast-in 0.2s ease-out;
+}
+
+@keyframes guiavital-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: 96px;
+    transform: none;
+    justify-content: center;
+    text-align: center;
+    animation: guiavital-toast-in-mobile 0.2s ease-out;
+  }
+
+  @keyframes guiavital-toast-in-mobile {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Botão de tema claro / escuro no cabeçalho */
+.header-theme-btn {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 999px;
+  border: 1px solid #d5e5e2;
+  background: #f6fbfa;
+  color: var(--teal-dark);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.header-theme-btn:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  transform: translateY(-1px);
+}
+
+/* Controles de voz com estado Pausado / Retomar */
+.voice-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.voice-btn.resume {
+  background: var(--teal);
+  color: #ffffff;
+  border-color: var(--teal);
+}
+
+.voice-btn.resume:hover:not(:disabled) {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+
+.voice-status-paused {
+  color: #9e6b16;
+  font-weight: 700;
+}
+
+/* Seletor de situação/contexto na chamada da guIA */
+.guia-context-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.guia-context-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.guia-context-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5e7678;
+}
+
+.guia-context-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.guia-context-pill {
+  border: 1px solid #cfe0dc;
+  background: #f7fbfa;
+  color: #466163;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.guia-context-pill:hover {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+
+.guia-context-pill.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+.guia-context-pill.emergency.active {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #ffffff;
+}
+
+/* Ações para tirar dúvida do quiz com a guIA */
+.quiz-ask-ai-btn {
+  margin-top: 10px;
+  border: 1px solid #c6dfda;
+  background: #ffffff;
+  color: var(--teal-dark);
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.quiz-ask-ai-btn:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.quiz-hint-inline-btn {
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.quiz-hint-inline-btn:hover {
+  color: var(--teal-dark);
+}
+
+/* Linha da lista de revisão sem botão aninhado */
+.quiz-review-list li.quiz-review-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiz-review-list li.quiz-review-row .quiz-review-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-review-list li.quiz-review-row .quiz-review-ask {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+  border: 1px solid #cfe0dc;
+  background: #ffffff;
+  color: var(--teal-dark);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.quiz-review-list li.quiz-review-row .quiz-review-ask:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+@media (max-width: 560px) {
+  .quiz-review-list li.quiz-review-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .quiz-review-list li.quiz-review-row .quiz-review-ask {
+    justify-content: center;
+  }
+}

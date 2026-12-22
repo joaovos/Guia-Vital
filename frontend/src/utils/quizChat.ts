@@ -1,14 +1,8 @@
 import type { Protocol } from "../data/protocols";
 import type { QuizQuestion } from "../data/quizQuestions";
 
-export type ChatSituation = "emergencia" | "estudo";
 export type ChatEnvironment = "casa" | "escola";
 export type ChatAudience = "adulto" | "crianca" | "bebe";
-
-const SITUATION_LABEL: Record<ChatSituation, string> = {
-  emergencia: "Emergência agora",
-  estudo: "Estudo / prevenção",
-};
 
 const ENVIRONMENT_LABEL: Record<ChatEnvironment, string> = {
   casa: "Casa / dia a dia",
@@ -23,21 +17,15 @@ const AUDIENCE_LABEL: Record<ChatAudience, string> = {
 
 const letter = (index: number) => String.fromCharCode(65 + index);
 
-export function buildSituationPrompt(
+export function buildContextualTopicPrompt(
   topic: string,
   context: {
-    situation: ChatSituation;
     environment: ChatEnvironment;
     audience: ChatAudience;
   },
 ): string {
-  const header = `[Situação: ${SITUATION_LABEL[context.situation]} · Ambiente: ${ENVIRONMENT_LABEL[context.environment]} · Público: ${AUDIENCE_LABEL[context.audience]}]`;
-
-  if (context.situation === "emergencia") {
-    return `${header}\nPreciso de orientação rápida e objetiva para: ${topic}. Separe claramente o que fazer agora, o que evitar e quando acionar 192/193.`;
-  }
-
-  return `${header}\nQuero estudar sobre: ${topic}. Explique passo a passo para esse público e ambiente, diferenciando sinais leves e graves.`;
+  const header = `[Contexto: Orientação educativa · Ambiente: ${ENVIRONMENT_LABEL[context.environment]} · Público: ${AUDIENCE_LABEL[context.audience]}]`;
+  return `${header}\nQuero aprender sobre: ${topic}. Explique passo a passo para esse público e ambiente, diferenciando sinais leves e graves.`;
 }
 
 export function buildQuizHintPrompt(

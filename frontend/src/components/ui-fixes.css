@@ -88,7 +88,11 @@
   font-weight: 700;
 }
 
-/* Seletor de situação/contexto na chamada da guIA */
+.workspace-section {
+  scroll-margin-top: 88px;
+}
+
+/* Contexto da consulta à guIA */
 .guia-context-box {
   display: flex;
   flex-direction: column;
@@ -137,12 +141,6 @@
 .guia-context-pill.active {
   background: var(--teal);
   border-color: var(--teal);
-  color: #ffffff;
-}
-
-.guia-context-pill.emergency.active {
-  background: var(--coral);
-  border-color: var(--coral);
   color: #ffffff;
 }
 

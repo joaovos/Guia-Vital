@@ -1355,7 +1355,7 @@ export function GuiaChat({
                   placeholder={
                     listening
                       ? "Pode falar agora..."
-                      : "Descreva o que aconteceu (ex.: meu filho engasgou, queimadura...)"
+                      : "Dúvida sobre primeiros socorros..."
                   }
                   value={input}
                   onChange={(event) => {

@@ -5,10 +5,9 @@ import {
   buildQuizDoubtPrompt,
   buildQuizHintPrompt,
   buildQuizSummaryPrompt,
-  buildSituationPrompt,
+  buildContextualTopicPrompt,
   type ChatAudience,
   type ChatEnvironment,
-  type ChatSituation,
 } from "./utils/quizChat";
 import { GuiaChat, type PendingPrompt } from "./components/GuiaChat";
 import { AuthPage, type AuthMode } from "./components/AuthPage";
@@ -62,7 +61,6 @@ type IconName =
   | "user"
   | "volume";
 
-const GUEST_PROGRESS_KEY = "guiavital-progress";
 const THEME_STORAGE_KEY = "guiavital-theme";
 
 const SIDEBAR_QUICK_TOPICS = [
@@ -81,9 +79,9 @@ const HELP_SLIDES: {
 }[] = [
   {
     number: "01",
-    title: "Escolha o modo",
-    description: "Emergência ou estudo",
-    icon: "emergency",
+    title: "Escolha um tema",
+    description: "Orientações educativas",
+    icon: "book",
     tone: "teal",
   },
   {
@@ -110,15 +108,6 @@ function getInitialTheme(): Theme {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch {
     return "light";
-  }
-}
-
-function loadGuestProgress(): string[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(GUEST_PROGRESS_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
   }
 }
 
@@ -462,6 +451,7 @@ function VoiceControls({ protocol }: { protocol: Protocol }) {
 function QuizPage({
   protocol,
   isCompleted,
+  isLoggedIn,
   onMarkComplete,
   onSelectTopic,
   onOpenSources,
@@ -470,6 +460,7 @@ function QuizPage({
 }: {
   protocol: Protocol;
   isCompleted: boolean;
+  isLoggedIn: boolean;
   onMarkComplete: () => void;
   onSelectTopic: (protocol: Protocol) => void;
   onOpenSources: () => void;
@@ -611,6 +602,11 @@ function QuizPage({
               </div>
               <h2>Revisão concluída</h2>
               <p>{resultMessage}</p>
+              {!isLoggedIn && (
+                <small className="privacy-note">
+                  Entre na sua conta para salvar seu progresso.
+                </small>
+              )}
 
               <ul className="quiz-review-list">
                 {questions.map((q, index) => {
@@ -893,8 +889,8 @@ function ProgressPage({
             <div>
               <strong>Salve seu progresso em uma conta</strong>
               <small>
-                Crie sua conta com e-mail e contato de confiança para manter sua trilha
-                separada por usuário.
+                Entre na sua conta para salvar seu progresso. Os protocolos e quizzes
+                continuam disponíveis sem login.
               </small>
             </div>
           </div>
@@ -1065,16 +1061,11 @@ function App() {
   const [selected, setSelected] = useState<Protocol>(protocols[0]);
   const [chatOpen, setChatOpen] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<PendingPrompt | null>(null);
-  const [chatSituation, setChatSituation] = useState<ChatSituation>("emergencia");
   const [chatEnvironment, setChatEnvironment] = useState<ChatEnvironment>("casa");
   const [chatAudience, setChatAudience] = useState<ChatAudience>("adulto");
-  const [completed, setCompleted] = useState<string[]>(() => {
-    const user = getCurrentUser();
-    return user ? user.completed : loadGuestProgress();
-  });
+  const [completed, setCompleted] = useState<string[]>(() => currentUser?.completed ?? []);
   const [contact, setContact] = useState<Contact>(() => {
-    const user = getCurrentUser();
-    return user ? user.contact : loadGuestContact();
+    return currentUser?.contact ?? loadGuestContact();
   });
   const [toastMessage, setToastMessage] = useState("");
   const [contactError, setContactError] = useState("");
@@ -1145,8 +1136,7 @@ function App() {
   };
   const openContextualTopic = (topic: string) => {
     openChatWithPrompt(
-      buildSituationPrompt(topic, {
-        situation: chatSituation,
+      buildContextualTopicPrompt(topic, {
         environment: chatEnvironment,
         audience: chatAudience,
       }),
@@ -1161,14 +1151,13 @@ function App() {
     if (completed.includes(id)) return;
     const next = [...completed, id];
     setCompleted(next);
-    if (currentUser) {
-      const updated = updateUserProgress(currentUser.id, next);
-      if (updated) setCurrentUser(updated);
-      showToast("Tema salvo na sua conta!");
-    } else {
-      localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(next));
+    if (!currentUser) {
       showToast("Tema marcado como concluído!");
+      return;
     }
+    const updated = updateUserProgress(currentUser.id, next);
+    if (updated) setCurrentUser(updated);
+    showToast("Tema salvo na sua conta!");
   };
 
   const saveContact = () => {
@@ -1223,7 +1212,7 @@ function App() {
     logoutUser();
     const guestContact = loadGuestContact();
     setCurrentUser(null);
-    setCompleted(loadGuestProgress());
+    setCompleted([]);
     setContact(guestContact);
     setContactError("");
     syncActiveChatContact(guestContact);
@@ -1253,7 +1242,7 @@ function App() {
             </p>
             <div className="hero-actions">
               <button className="cta cta-coral" onClick={goToWorkspace}>
-                <Icon name="emergency" size={20} /> Acessar emergência{" "}
+                <Icon name="book" size={20} /> Ver orientações{" "}
                 <Icon name="arrow" size={18} />
               </button>
               <button className="cta cta-quiet" onClick={goToWorkspace}>
@@ -1277,6 +1266,30 @@ function App() {
         </div>
       </section>
 
+      <section className="study-banner">
+        <div className="study-banner-copy">
+          <span className="section-kicker">Aprendizado que fica</span>
+          <h2>Treine agora para se sentir mais preparado depois.</h2>
+          <p>
+            Conhecimento não substitui o socorro profissional, mas pode ajudar você a
+            manter a calma e tomar as primeiras atitudes com mais segurança.
+          </p>
+          <button className="cta cta-dark" onClick={goToWorkspace}>
+            Conhecer o modo estudo <Icon name="arrow" size={18} />
+          </button>
+        </div>
+        <div className="study-stat">
+          <div className="stat-ring">
+            <strong>{completed.length}</strong>
+            <span>de {protocols.length}</span>
+          </div>
+          <p>
+            temas revisados
+            <br />
+            <strong>por você</strong>
+          </p>
+        </div>
+      </section>
       <section className="workspace-section" id="workspace">
         <div className="workspace-grid">
           <div className="protocols-area">
@@ -1384,30 +1397,11 @@ function App() {
                 <div className="guia-launch-avatar">G</div>
               </div>
               <p className="guia-launch-desc">
-                Defina o contexto antes de perguntar para a guIA diferenciar
-                emergência real, estudo, ambiente e faixa etária.
+                Informe o ambiente e a faixa etária para receber orientações educativas
+                adequadas ao contexto.
               </p>
 
               <div className="guia-context-box" aria-label="Contexto para a assistente guIA">
-                <div className="guia-context-row">
-                  <span className="guia-context-label">Situação</span>
-                  <div className="guia-context-pills">
-                    <button
-                      type="button"
-                      className={`guia-context-pill emergency ${chatSituation === "emergencia" ? "active" : ""}`}
-                      onClick={() => setChatSituation("emergencia")}
-                    >
-                      Emergência
-                    </button>
-                    <button
-                      type="button"
-                      className={`guia-context-pill ${chatSituation === "estudo" ? "active" : ""}`}
-                      onClick={() => setChatSituation("estudo")}
-                    >
-                      Estudo
-                    </button>
-                  </div>
-                </div>
                 <div className="guia-context-row">
                   <span className="guia-context-label">Ambiente</span>
                   <div className="guia-context-pills">
@@ -1496,7 +1490,7 @@ function App() {
               <p>
                 {currentUser
                   ? `Salvo na conta de ${currentUser.name.trim().split(/\s+/)[0]}.`
-                  : "Marque cada tema ou crie uma conta para salvar separado."}
+                  : "Entre na sua conta para salvar seu progresso."}
               </p>
               <div className="progress-card-actions">
                 <button className="complete-button" onClick={openProgress}>
@@ -1508,30 +1502,6 @@ function App() {
               </div>
             </div>
           </aside>
-        </div>
-      </section>
-      <section className="study-banner">
-        <div className="study-banner-copy">
-          <span className="section-kicker">Aprendizado que fica</span>
-          <h2>Treine agora para se sentir mais preparado depois.</h2>
-          <p>
-            Conhecimento não substitui o socorro profissional, mas pode ajudar você a
-            manter a calma e tomar as primeiras atitudes com mais segurança.
-          </p>
-          <button className="cta cta-dark" onClick={goToWorkspace}>
-            Conhecer o modo estudo <Icon name="arrow" size={18} />
-          </button>
-        </div>
-        <div className="study-stat">
-          <div className="stat-ring">
-            <strong>{completed.length}</strong>
-            <span>de {protocols.length}</span>
-          </div>
-          <p>
-            temas revisados
-            <br />
-            <strong>por você</strong>
-          </p>
         </div>
       </section>
       <section className="safety-section" id="seguranca">
@@ -1655,6 +1625,7 @@ function App() {
           key={selected.id}
           protocol={selected}
           isCompleted={completed.includes(selected.id)}
+          isLoggedIn={Boolean(currentUser)}
           onMarkComplete={() => markComplete(selected.id)}
           onSelectTopic={openQuiz}
           onOpenSources={openSources}

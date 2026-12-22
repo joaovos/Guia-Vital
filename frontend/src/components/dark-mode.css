@@ -268,12 +268,6 @@ html[data-theme="dark"] .guia-context-pill.active {
   color: #ffffff;
 }
 
-html[data-theme="dark"] .guia-context-pill.emergency.active {
-  background: var(--coral);
-  border-color: var(--coral);
-  color: #ffffff;
-}
-
 html[data-theme="dark"] .progress-track,
 html[data-theme="dark"] .summary-progress {
   background: #1f373d;
@@ -617,4 +611,292 @@ html[data-theme="dark"] .toast {
   color: #effafa;
   border: 1px solid #2e606b;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Chat da guIA */
+html[data-theme="dark"] .guia-launch-card {
+  background: #132226;
+  border-color: #244047;
+}
+
+html[data-theme="dark"] .guia-launch-top h3,
+html[data-theme="dark"] .guia-source-item strong {
+  color: #eaf5f6;
+}
+
+html[data-theme="dark"] .guia-launch-desc,
+html[data-theme="dark"] .guia-source-item small,
+html[data-theme="dark"] .guia-suggestions > span,
+html[data-theme="dark"] .guia-followups > span,
+html[data-theme="dark"] .guia-typing small,
+html[data-theme="dark"] .guia-composer-note {
+  color: #a3bcc0;
+}
+
+html[data-theme="dark"] .guia-launch-chips button,
+html[data-theme="dark"] .guia-suggestions-grid button,
+html[data-theme="dark"] .guia-followups-row button,
+html[data-theme="dark"] .guia-mini-action,
+html[data-theme="dark"] .guia-source-item {
+  background: #14262b;
+  border-color: #28484f;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .guia-launch-chips button:hover,
+html[data-theme="dark"] .guia-suggestions-grid button:hover,
+html[data-theme="dark"] .guia-followups-row button:hover,
+html[data-theme="dark"] .guia-mini-action:hover {
+  background: #1a3339;
+  border-color: #3a7c88;
+  color: #e4f0f1;
+}
+
+html[data-theme="dark"] .guia-fab,
+html[data-theme="dark"] .guia-launch-btn {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .guia-fab:hover,
+html[data-theme="dark"] .guia-launch-btn:hover {
+  background: var(--teal-dark);
+}
+
+html[data-theme="dark"] .guia-launch-note {
+  color: #a3bcc0;
+}
+
+html[data-theme="dark"] .guia-modal {
+  background: #0d181b;
+  border-color: #28484f;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] .guia-modal.expanded {
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] .guia-modal-header {
+  background: linear-gradient(135deg, #13616f 0%, #0e4752 100%);
+}
+
+html[data-theme="dark"] .guia-emergency-strip {
+  background: #281b1c;
+  border-bottom-color: #5b2f31;
+}
+
+html[data-theme="dark"] .guia-emergency-strip > span {
+  color: #ffb8b1;
+}
+
+html[data-theme="dark"] .guia-call-pill.bombeiros {
+  background: #351f21;
+  border-color: #754044;
+  color: #ffd2cd;
+}
+
+html[data-theme="dark"] .guia-call-pill.trusted {
+  background: #173238;
+  border-color: #2e606b;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .guia-thread {
+  background: #0d181b;
+}
+
+html[data-theme="dark"] .guia-thread::-webkit-scrollbar-thumb {
+  background: #35565d;
+}
+
+html[data-theme="dark"] .guia-thread {
+  scrollbar-color: #35565d #0d181b;
+}
+
+html[data-theme="dark"] .guia-msg {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="dark"] .guia-msg.user {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .guia-msg.assistant {
+  background: #14262b;
+  border-color: #28484f;
+  color: #d7e9eb;
+}
+
+html[data-theme="dark"] .guia-msg.assistant.mode-guardrail,
+html[data-theme="dark"] .guia-msg.assistant.mode-error {
+  background: #281b1c;
+  border-color: #5b2f31;
+  color: #ffe2de;
+}
+
+html[data-theme="dark"] .guia-msg-author {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .guia-mode-badge.local {
+  background: #352c1b;
+  border-color: #665027;
+  color: #f3c86f;
+}
+
+html[data-theme="dark"] .guia-mode-badge.guardrail,
+html[data-theme="dark"] .guia-mode-badge.error {
+  background: #3a2224;
+  border-color: #754044;
+  color: #ffb8b1;
+}
+
+html[data-theme="dark"] .guia-md h4,
+html[data-theme="dark"] .guia-md strong {
+  color: #eaf5f6;
+}
+
+html[data-theme="dark"] .guia-md em {
+  color: #b5c9cc;
+}
+
+html[data-theme="dark"] .guia-md a {
+  color: #6ad3e4;
+  text-decoration-color: currentColor;
+}
+
+html[data-theme="dark"] .guia-md a:hover {
+  color: #a0e8f1;
+}
+
+html[data-theme="dark"] .guia-md code,
+html[data-theme="dark"] .guia-md pre {
+  background: #0a1315;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .guia-md blockquote {
+  border-left-color: #3a7c88;
+  color: #b5c9cc;
+}
+
+html[data-theme="dark"] .guia-md hr,
+html[data-theme="dark"] .guia-sources {
+  border-color: #28484f;
+}
+
+html[data-theme="dark"] .guia-mini-action.whatsapp {
+  background: #173328;
+  border-color: #2b6246;
+  color: #a8e5c1;
+}
+
+html[data-theme="dark"] .guia-mini-action.whatsapp:hover {
+  background: #1d4432;
+  border-color: #3b8b5e;
+}
+
+html[data-theme="dark"] .guia-sources-toggle {
+  color: #b5c9cc;
+}
+
+html[data-theme="dark"] .guia-sources-toggle:hover {
+  color: #6ad3e4;
+}
+
+html[data-theme="dark"] .guia-source-pill.p1 {
+  background: rgba(29, 141, 161, 0.22);
+  color: #9ce5ef;
+}
+
+html[data-theme="dark"] .guia-source-pill.p2 {
+  background: #1a2e3b;
+  color: #a8c9e8;
+}
+
+html[data-theme="dark"] .guia-source-tag {
+  background: #352c1b;
+  color: #f3c86f;
+}
+
+html[data-theme="dark"] .guia-composer-wrap {
+  background: #101e22;
+  border-top-color: #28484f;
+}
+
+html[data-theme="dark"] .guia-voice-feedback.listening {
+  background: #281b1c;
+  border-color: #5b2f31;
+  color: #ffb8b1;
+}
+
+html[data-theme="dark"] .guia-voice-feedback.error {
+  background: #352c1b;
+  border-color: #665027;
+  color: #f3c86f;
+}
+
+html[data-theme="dark"] .guia-composer {
+  background: #0d181b;
+  border-color: #35565d;
+}
+
+html[data-theme="dark"] .guia-composer:focus-within {
+  background: #0d181b;
+  border-color: #6ad3e4;
+  box-shadow: 0 0 0 3px rgba(106, 211, 228, 0.2);
+}
+
+html[data-theme="dark"] .guia-composer textarea {
+  color: #e4f0f1;
+  caret-color: #6ad3e4;
+}
+
+html[data-theme="dark"] .guia-composer textarea::placeholder {
+  color: #a3bcc0;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .guia-composer textarea:focus-visible {
+  outline: 2px solid #6ad3e4;
+  outline-offset: 3px;
+}
+
+html[data-theme="dark"] .guia-mic-btn {
+  background: #1a3339;
+  color: #bfe7ed;
+}
+
+html[data-theme="dark"] .guia-mic-btn:hover:not(:disabled) {
+  background: #24454c;
+}
+
+html[data-theme="dark"] .guia-mic-btn:disabled {
+  color: #91a8ac;
+}
+
+html[data-theme="dark"] .guia-send-btn {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .guia-send-btn:hover:not(:disabled) {
+  background: var(--teal-dark);
+}
+
+html[data-theme="dark"] .guia-send-btn:disabled {
+  background: #24454c;
+  color: #91a8ac;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .guia-modal button:focus-visible,
+html[data-theme="dark"] .guia-modal a:focus-visible,
+html[data-theme="dark"] .guia-fab:focus-visible,
+html[data-theme="dark"] .guia-launch-card button:focus-visible,
+html[data-theme="dark"] .guia-launch-card a:focus-visible {
+  outline: 2px solid #6ad3e4;
+  outline-offset: 2px;
 }

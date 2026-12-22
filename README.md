@@ -8,7 +8,7 @@ A proposta é oferecer uma experiência acessível para que pessoas leigas consu
 
 ## Funcionalidades
 
-A primeira versão possui modo Emergência, modo Estudo, protocolos de engasgo, queimadura, sangramento, convulsão e desmaio, passos numerados, cuidados a evitar, quiz, progresso local, contato de confiança, botão para o SAMU 192, leitura por voz no navegador e chat conversacional com histórico visual.
+A primeira versão oferece consulta educativa de protocolos de engasgo, queimadura, sangramento, convulsão e desmaio, passos numerados, cuidados a evitar, quizzes, progresso por conta, contato de confiança, botão para o SAMU 192, leitura por voz no navegador e chat conversacional com histórico visual.
 
 As respostas da guIA são geradas por uma LLM quando as credenciais server-side estão disponíveis. O chat também possui fallback local limitado aos protocolos versionados para permitir testes sem credenciais.
 

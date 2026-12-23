@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { resolveAssistantEndpoint } from "../utils/assistantEndpoint";
 
 export type ChatSource = {
   chunk_id: string;
@@ -95,7 +96,11 @@ const TRUSTED_CONTACT_KEY = "guiavital-contact";
 const CONTACT_UPDATED_EVENT = "guiavital-contact-updated";
 const MAX_STORED_MESSAGES = 30;
 const MAX_INPUT_LENGTH = 4000;
-const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+const ASSISTANT_ENDPOINT = resolveAssistantEndpoint(
+  import.meta.env.VITE_GUIAVITAL_ASSISTANT_URL,
+);
+const REQUEST_TIMEOUT_MS = 70_000;
+const SLOW_LOADING_MS = 5_500;
 const FOLLOWUP_WARNING =
   "Em situação real com risco grave, ligue imediatamente para o SAMU 192 ou para os Bombeiros 193.";
 
@@ -748,6 +753,7 @@ export function GuiaChat({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
+  const [slowLoading, setSlowLoading] = useState(false);
 
   const messagesRef = useRef<ChatMessage[]>(messages);
   const inputRef = useRef(input);
@@ -758,6 +764,9 @@ export function GuiaChat({
   const copyTimerRef = useRef<number | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseTextRef = useRef("");
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestTimerRef = useRef<number | null>(null);
+  const slowLoadingTimerRef = useRef<number | null>(null);
 
   const micSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
   const speechSupported =
@@ -869,6 +878,18 @@ export function GuiaChat({
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages, loading, open]);
 
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      if (requestTimerRef.current !== null) {
+        window.clearTimeout(requestTimerRef.current);
+      }
+      if (slowLoadingTimerRef.current !== null) {
+        window.clearTimeout(slowLoadingTimerRef.current);
+      }
+    };
+  }, []);
+
   const applyInputValue = useCallback((value: string) => {
     const clamped = value.slice(0, MAX_INPUT_LENGTH);
     inputRef.current = clamped;
@@ -888,6 +909,7 @@ export function GuiaChat({
       setVoiceError("");
       loadingRef.current = true;
       setLoading(true);
+      setSlowLoading(false);
       applyInputValue("");
 
       const history = messagesRef.current
@@ -906,10 +928,21 @@ export function GuiaChat({
       setMessages((current) => [...current, userMsg]);
 
       try {
-        const response = await fetch(`${API_BASE}/api/chat`, {
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+        requestTimerRef.current = window.setTimeout(
+          () => controller.abort(),
+          REQUEST_TIMEOUT_MS,
+        );
+        slowLoadingTimerRef.current = window.setTimeout(
+          () => setSlowLoading(true),
+          SLOW_LOADING_MS,
+        );
+        const response = await fetch(ASSISTANT_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message, protocolId, history }),
+          signal: controller.signal,
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -934,20 +967,31 @@ export function GuiaChat({
         };
         setMessages((current) => [...current, assistantMsg]);
       } catch (error) {
+        const isAbort = error instanceof DOMException && error.name === "AbortError";
         const assistantMsg: ChatMessage = {
           id: `e-${Date.now()}`,
           role: "assistant",
           mode: "error",
           content: normalizeFollowupReply(
-            error instanceof Error
-              ? error.message
-              : "Não foi possível consultar a guIA agora.",
+            isAbort
+              ? "A conexão demorou mais do que o esperado. Tente novamente em instantes; o assistente pode estar iniciando."
+              : "Não consegui conectar ao assistente agora. Tente novamente em alguns instantes.",
           ),
         };
         setMessages((current) => [...current, assistantMsg]);
       } finally {
         loadingRef.current = false;
         setLoading(false);
+        setSlowLoading(false);
+        if (requestTimerRef.current !== null) {
+          window.clearTimeout(requestTimerRef.current);
+          requestTimerRef.current = null;
+        }
+        if (slowLoadingTimerRef.current !== null) {
+          window.clearTimeout(slowLoadingTimerRef.current);
+          slowLoadingTimerRef.current = null;
+        }
+        abortControllerRef.current = null;
       }
     },
     [protocolId, stopListening, applyInputValue],
@@ -1350,7 +1394,11 @@ export function GuiaChat({
                       <span />
                       <span />
                       <span />
-                      <small>Consultando protocolos revisados...</small>
+                      <small>
+                        {slowLoading
+                          ? "Conectando ao assistente… a primeira resposta pode levar cerca de 1 minuto."
+                          : "Consultando protocolos revisados..."}
+                      </small>
                     </div>
                   </div>
                 )}

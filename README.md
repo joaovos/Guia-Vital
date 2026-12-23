@@ -107,7 +107,24 @@ Depois, execute `npm run dev` dentro de `frontend/`. O serviço Python carrega e
 
 Também continuam aceitas as variáveis `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` para o backend gerenciado anterior. Sem nenhuma credencial, o endpoint retorna uma resposta local identificada internamente como `mode: local`.
 
-A porta do serviço Python pode ser alterada com `PORT` ou `GUIAVITAL_ASSISTANT_PORT`. O frontend pode usar `VITE_API_URL` para apontar para um backend externo; no desenvolvimento, deixe o valor vazio para usar o proxy do Vite.
+A porta do serviço Python pode ser alterada com `PORT` ou `GUIAVITAL_ASSISTANT_PORT`. O frontend pode usar `VITE_GUIAVITAL_ASSISTANT_URL` para apontar para um backend externo; no desenvolvimento, deixe o valor vazio para usar o proxy do Vite.
+
+## Hospedagem: Render + Vercel
+
+O backend Python pode ser hospedado no Render. Configure nele apenas as variáveis
+de servidor e de credenciais:
+
+- `GEMINI_API_KEY`, `GEMINI_API_URL` e `GUIAVITAL_MODEL`;
+- `HOST` e `PORT` (o Render geralmente fornece `PORT`);
+- `ALLOWED_ORIGINS`, com as URLs públicas da Vercel separadas por vírgulas.
+
+O front-end da Vercel deve receber `VITE_GUIAVITAL_ASSISTANT_URL` com a URL
+pública do backend, sem incluir `/api/chat`. Deixe essa variável vazia no
+desenvolvimento local: o navegador continuará usando `/api/chat` pelo proxy do
+Vite, que encaminha para `127.0.0.1:8001`.
+
+Nunca coloque `GEMINI_API_KEY` em uma variável `VITE_*`, no front-end ou no
+arquivo `dist/`.
 
 ## Estrutura principal
 

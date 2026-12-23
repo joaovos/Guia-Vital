@@ -22,7 +22,13 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 MAX_MESSAGE_LENGTH = 4000
 MAX_BODY_LENGTH = 32000
-ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
+DEFAULT_LOCAL_ORIGINS = {
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+}
+ALLOWED_ORIGINS: set[str] = set(DEFAULT_LOCAL_ORIGINS)
 PROTOCOLS_PATH = ROOT / "knowledge_base" / "knowledge-base.json"
 CIATOX_URL = "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/animais-peconhentos/ciatox"
 FOLLOWUP_WARNING = (
@@ -423,6 +429,19 @@ def ask_model(message: str, history: list[dict], hits: list[dict]) -> str:
 class AssistantHandler(BaseHTTPRequestHandler):
     server_version = "GuIA-Vital-Assistant/2.0"
 
+    def _origin_allowed(self) -> bool:
+        origin = self.headers.get("Origin")
+        return origin is None or origin.rstrip("/") in ALLOWED_ORIGINS
+
+    def _cors_headers(self) -> None:
+        origin = self.headers.get("Origin")
+        if origin and origin.rstrip("/") in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin.rstrip("/"))
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+
     def _send(self, status: int, payload: dict) -> None:
         reply = payload.get("reply")
         if isinstance(reply, str):
@@ -431,45 +450,71 @@ class AssistantHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self._cors_headers()
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
     def do_GET(self) -> None:
-        if self.path not in {"/", "/health"}:
+        if not self._origin_allowed():
+            self._send(403, {"error": "Origem não permitida."})
+            return
+        path = self.path.rstrip("/") or "/"
+        if path not in {"/", "/health"}:
             self._send(404, {"error": "Rota não encontrada."})
             return
-        self._send(200, {"status": "ok"})
+        if path == "/health":
+            self._send(
+                200,
+                {"status": "ok", "service": "guiavital-assistant"},
+            )
+        else:
+            self._send(200, {"status": "ok"})
 
     def do_OPTIONS(self) -> None:
+        if not self._origin_allowed():
+            self._send(403, {"error": "Origem não permitida."})
+            return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self._cors_headers()
         self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_POST(self) -> None:
-        if self.path != "/api/chat":
+        if not self._origin_allowed():
+            self._send(403, {"error": "Origem não permitida."})
+            return
+        if self.path.rstrip("/") != "/api/chat":
             self._send(404, {"error": "Rota não encontrada."})
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > MAX_BODY_LENGTH:
-                raise ValueError("Corpo da requisição inválido.")
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                length = 0
+            if length <= 0:
+                self._send(400, {"error": "Corpo da requisição inválido."})
+                return
+            if length > MAX_BODY_LENGTH:
+                self._send(413, {"error": "Corpo da requisição muito grande."})
+                return
             body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(body, dict):
+                self._send(400, {"error": "JSON inválido."})
+                return
             message = str(body.get("message", "")).strip()[:MAX_MESSAGE_LENGTH]
             if not message:
                 self._send(400, {"error": "Digite uma pergunta para a guIA."})
                 return
 
             protocol_id = body.get("protocolId") if isinstance(body.get("protocolId"), str) else None
+            raw_history = body.get("history", [])
+            if not isinstance(raw_history, list):
+                self._send(400, {"error": "Histórico inválido."})
+                return
             history = [
                 turn
-                for turn in body.get("history", [])[-6:]
+                for turn in raw_history[-6:]
                 if isinstance(turn, dict)
                 and turn.get("role") in {"user", "assistant"}
                 and isinstance(turn.get("content"), str)
@@ -513,10 +558,10 @@ class AssistantHandler(BaseHTTPRequestHandler):
             except RuntimeError as error:
                 print(f"[assistant] usando fallback local: {error}", flush=True)
                 self._send(200, {"reply": local_fallback(hits), "mode": "local", "sources": sources})
-        except (ValueError, json.JSONDecodeError) as error:
-            self._send(400, {"error": str(error)})
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+            self._send(400, {"error": "JSON inválido."})
         except Exception as error:
-            print(f"[assistant] erro interno: {error}", flush=True)
+            print(f"[assistant] erro interno: {type(error).__name__}", flush=True)
             self._send(500, {"error": "Não foi possível consultar a guIA."})
 
     def log_message(self, format: str, *args: object) -> None:
@@ -524,13 +569,39 @@ class AssistantHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    global ALLOWED_ORIGIN
+    global ALLOWED_ORIGINS
     load_env_file()
-    ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
-    host = os.getenv("GUIAVITAL_ASSISTANT_HOST", "0.0.0.0")
-    port = int(os.getenv("PORT") or os.getenv("GUIAVITAL_ASSISTANT_PORT", "8001"))
+    configured_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+    ALLOWED_ORIGINS = (
+        {
+            origin.strip().rstrip("/")
+            for origin in configured_origins.split(",")
+            if origin.strip().rstrip("/")
+        }
+        if configured_origins
+        else set(DEFAULT_LOCAL_ORIGINS)
+    )
+    port_env = os.getenv("PORT") or os.getenv("GUIAVITAL_ASSISTANT_PORT")
+    try:
+        port = int(port_env) if port_env else 8001
+    except ValueError as error:
+        raise SystemExit("PORT deve ser um inteiro positivo.") from error
+    if port <= 0:
+        raise SystemExit("PORT deve ser um inteiro positivo.")
+    host = (
+        os.getenv("HOST")
+        or os.getenv("GUIAVITAL_ASSISTANT_HOST")
+        or ("0.0.0.0" if port_env else "127.0.0.1")
+    )
     protocols = load_protocols()
     print(f"[assistant] Base por contexto carregada: {len(protocols)} protocolos.", flush=True)
+    print(
+        "[assistant] "
+        f"host={host} port={port} "
+        f"allowed_origins_configured={bool(configured_origins)} "
+        f"api_key_present={bool(os.getenv('GEMINI_API_KEY'))}",
+        flush=True,
+    )
     server = ThreadingHTTPServer((host, port), AssistantHandler)
     print(f"[assistant] guIA Python em http://{host}:{port}", flush=True)
     try:
